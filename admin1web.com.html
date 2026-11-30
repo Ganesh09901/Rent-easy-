@@ -566,7 +566,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, setPersistence, browserSessionPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, updateDoc, addDoc, deleteDoc, arrayRemove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -609,6 +609,10 @@ function esc(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function normalizePath(p) {
+    return String(p || '').trim().replace(/^\/+/, '');
 }
 
 /* ================= ANTI-BRUTEFORCE & INACTIVITY LOCK ================= */
@@ -1487,7 +1491,7 @@ window.adminDeleteOwnerAccount = async () => {
     }
 };
 
-/* ================= 4. WEB USERS TAB (RENTAL WEBSITE USERS + LINKED ROOMS + UNLINK BUTTON) ================= */
+/* ================= 4. WEB USERS TAB (ONLY REAL LINKED ROOMS + WORKING UNLINK) ================= */
 window.setWebUserFilter = (f, btn) => {
     webUserFilter = f;
     btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -1495,47 +1499,36 @@ window.setWebUserFilter = (f, btn) => {
     renderWebUsersList();
 };
 
+// STRICTLY reads ONLY actual linkedRooms stored on the Web User's Firestore document (no extra auto-guessed rooms)
 function getLinkedRoomEntriesForWebUser(t) {
     const entries = [];
     const seenPaths = new Set();
     const paths = Array.isArray(t.linkedRooms) ? t.linkedRooms : [];
 
-    paths.forEach(p => {
-        const cleanPath = String(p).trim();
+    paths.forEach(rawPath => {
+        const cleanPath = normalizePath(rawPath);
         if (!cleanPath || seenPaths.has(cleanPath)) return;
         seenPaths.add(cleanPath);
+
         const parts = cleanPath.split('/rooms/');
         if (parts.length === 2) {
             const hId = parts[0].replace('houses/', '');
             const rId = parts[1];
-            const rm = allRooms.find(r => r.houseId === hId && r.id === rId);
+            const rm = allRooms.find(r => r.houseId === hId && r.id === rId) || null;
             entries.push({
+                rawPath: String(rawPath),
                 path: cleanPath,
-                isDirectLink: true,
-                room: rm || null,
+                room: rm,
                 houseId: hId,
                 roomId: rId
             });
-        }
-    });
-
-    // Also detect rooms assigned by owner via email/mobile even if not in linkedRooms array yet
-    const tEmail = (t.email || '').toLowerCase().trim();
-    const tMob = (t.mobile || t.mobileNumber || '').trim();
-    allRooms.forEach(rm => {
-        if (rm.isDeleted || rm.houseDeleted) return;
-        const p = `houses/${rm.houseId}/rooms/${rm.id}`;
-        if (seenPaths.has(p)) return;
-        const rEmail = (rm.accessEmail || rm.tenantEmail || '').toLowerCase().trim();
-        const rMob = (rm.tenantMobile || '').trim();
-        if ((tEmail && rEmail && tEmail === rEmail) || (tMob && rMob && tMob === rMob)) {
-            seenPaths.add(p);
+        } else {
             entries.push({
-                path: p,
-                isDirectLink: false,
-                room: rm,
-                houseId: rm.houseId,
-                roomId: rm.id
+                rawPath: String(rawPath),
+                path: cleanPath,
+                room: null,
+                houseId: '',
+                roomId: ''
             });
         }
     });
@@ -1573,7 +1566,6 @@ window.renderWebUsersList = () => {
         return;
     }
 
-    // Basic clean card -> click opens full Web User Account Details & Linked Rooms Popup
     list.innerHTML = filtered.map(t => {
         const active = isAccountActive(t);
         const linkedEntries = getLinkedRoomEntriesForWebUser(t);
@@ -1614,7 +1606,6 @@ window.openWebUserModal = (tId) => {
     document.getElementById('wuUidText').innerText = 'Account ID: ' + t.id;
     document.getElementById('wuLinkedCount').innerText = linkedEntries.length;
 
-    // Full Account Details Box (Name, Contact Number, Email, City, State, Pincode, Created Date)
     document.getElementById('wuProfileBox').innerHTML = `
         <div class="flex justify-between items-center">
             <span class="text-slate-500 font-bold">Full Name</span>
@@ -1655,12 +1646,11 @@ window.openWebUserModal = (tId) => {
         </div>
     `;
 
-    // Linked Room(s) List with Unlink Button
     const connBox = document.getElementById('wuConnectedRoomsBox');
     if (linkedEntries.length === 0) {
         connBox.innerHTML = '<div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-4 text-center text-slate-400 font-semibold">No Linked Room(s) on this account.</div>';
     } else {
-        connBox.innerHTML = linkedEntries.map(entry => {
+        connBox.innerHTML = linkedEntries.map((entry, idx) => {
             const rm = entry.room;
             if (!rm) {
                 return `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex justify-between items-center gap-2">
@@ -1668,7 +1658,7 @@ window.openWebUserModal = (tId) => {
                         <p class="font-bold text-amber-900 truncate">Room Path: ${esc(entry.path)}</p>
                         <p class="text-[11px] text-amber-700">Room deleted or unavailable</p>
                     </div>
-                    <button type="button" onclick="adminUnlinkWebUserRoom('${esc(t.id)}', '${esc(entry.path)}', 'Room')" class="bg-red-600 hover:bg-red-700 text-white font-black px-3 py-2 rounded-xl text-xs shadow-sm shrink-0 flex items-center">
+                    <button type="button" onclick="adminUnlinkWebUserRoom('${esc(t.id)}', ${idx})" class="bg-red-600 hover:bg-red-700 text-white font-black px-3.5 py-2 rounded-xl text-xs shadow-sm shrink-0 flex items-center">
                         <i class="fas fa-unlink mr-1"></i> Unlink
                     </button>
                 </div>`;
@@ -1676,7 +1666,6 @@ window.openWebUserModal = (tId) => {
 
             const owner = allOwners.find(o => o.id === rm.ownerId) || {};
             const oMob = owner.mobileNumber || '';
-            const roomLabel = `${rm.houseName} - Room ${rm.roomNumber}`;
 
             return `<div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
                 <div class="flex justify-between items-start gap-2">
@@ -1688,7 +1677,7 @@ window.openWebUserModal = (tId) => {
                         <p class="text-[11px] text-slate-600 mt-0.5">📍 ${esc(rm.houseAddress)} • PIN: <strong>${esc(rm.housePincode || 'N/A')}</strong></p>
                         <p class="text-[11px] font-bold mt-0.5 text-slate-700">Rent: ₹${rm.rentAmount || 0}/mo • Status: <span class="${rm.paymentStatus === 'Paid' ? 'text-emerald-600' : 'text-red-600'}">${esc(rm.paymentStatus || 'Pending')}</span></p>
                     </div>
-                    <button type="button" onclick="adminUnlinkWebUserRoom('${esc(t.id)}', '${esc(entry.path)}', '${esc(roomLabel)}')" class="bg-red-600 hover:bg-red-700 text-white font-black px-3 py-2 rounded-xl text-xs shadow-sm shrink-0 flex items-center">
+                    <button type="button" onclick="adminUnlinkWebUserRoom('${esc(t.id)}', ${idx})" class="bg-red-600 hover:bg-red-700 text-white font-black px-3.5 py-2 rounded-xl text-xs shadow-sm shrink-0 flex items-center">
                         <i class="fas fa-unlink mr-1.5"></i> Unlink
                     </button>
                 </div>
@@ -1723,19 +1712,38 @@ window.openWebUserModal = (tId) => {
     document.getElementById('webUserDetailModal').classList.remove('hidden');
 };
 
-window.adminUnlinkWebUserRoom = async (tId, roomPath, roomLabel) => {
+window.adminUnlinkWebUserRoom = async (tId, entryIndex) => {
+    const t = allWebUsers.find(x => x.id === tId);
+    if (!t) return;
+    const entries = getLinkedRoomEntriesForWebUser(t);
+    const targetEntry = entries[entryIndex];
+    if (!targetEntry) return;
+
+    const roomLabel = targetEntry.room
+        ? `${targetEntry.room.houseName} - Room ${targetEntry.room.roomNumber}`
+        : targetEntry.path;
+
     if (!confirm(`"${roomLabel}" ko is Web User ke account se Unlink karein?`)) return;
+
     showLoader('Unlinking Room...');
     try {
+        // Filter out the selected room path directly from Firestore linkedRooms array
+        const existingArr = Array.isArray(t.linkedRooms) ? t.linkedRooms : [];
+        const targetNorm = normalizePath(targetEntry.path);
+        const updatedArr = existingArr.filter(p => normalizePath(p) !== targetNorm);
+
         await updateDoc(doc(db, "tenants", tId), {
-            linkedRooms: arrayRemove(roomPath)
+            linkedRooms: updatedArr
         });
+
+        // Update local state immediately + refresh full database
+        t.linkedRooms = updatedArr;
         await refreshAllAdminData();
         openWebUserModal(tId);
         showAlert('success', 'Room Unlinked', `${roomLabel} successfully unlink ho gaya.`);
     } catch (e) {
         hideLoader();
-        showAlert('error', 'Error', e.message);
+        showAlert('error', 'Unlink Error', e.message);
     }
 };
 
@@ -1835,7 +1843,7 @@ window.renderPropertiesList = () => {
         return;
     }
 
-    // 2. OCCUPIED ROOMS ONLY (Shows Renter Name + Renter Contact Number on card -> click for full Renter + Owner popup)
+    // 2. OCCUPIED ROOMS ONLY
     if (propFilter === 'occupied') {
         const filteredOcc = occRoomsAll.filter(r => {
             if (!q) return true;
@@ -1905,13 +1913,9 @@ window.openRoomDetailModal = (roomId) => {
     const oMob = owner.mobileNumber || '';
     const isVacant = r.occupancyStatus === 'Vacant';
 
-    // Match linked Web User account if available for complete renter details
     const linkedWebUser = allWebUsers.find(u => {
         const entries = getLinkedRoomEntriesForWebUser(u);
-        if (entries.some(e => e.roomId === r.id)) return true;
-        const rEmail = (r.tenantEmail || r.accessEmail || '').toLowerCase();
-        const rMob = (r.tenantMobile || '').trim();
-        return (rEmail && (u.email || '').toLowerCase() === rEmail) || (rMob && (u.mobile || u.mobileNumber || '') === rMob);
+        return entries.some(e => e.roomId === r.id);
     });
 
     const renterName = r.tenantName || linkedWebUser?.fullName || 'N/A';
