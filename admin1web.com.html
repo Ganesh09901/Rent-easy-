@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Easy - Super Admin Control Center</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    html, body { min-height: 100vh; }
+    body { background-color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; overflow-x: hidden; }
+    .hidden { display: none !important; }
+    .tab-content { padding-bottom: 100px; min-height: calc(100vh - 64px); }
+    @media (min-width: 768px) {
+        .desktop-sidebar { display: flex !important; }
+        .mobile-bottom-nav { display: none !important; }
+        .main-wrapper { margin-left: 265px; width: calc(100% - 265px); }
+        .tab-content { padding-bottom: 40px; max-width: 1280px; margin: 0 auto; }
+    }
+    .modal-overlay { background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(5px); z-index: 60; }
+    .modal-content { max-height: 90vh; overflow-y: auto; animation: popIn 0.25s ease-out; }
+    @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .sidebar-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 12px; color: #94a3b8; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; font-size: 14px; }
+    .sidebar-link:hover { background: rgba(59, 130, 246, 0.12); color: #60a5fa; }
+    .sidebar-link.active { background: #2563eb; color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); }
+    .sidebar-link i { width: 22px; margin-right: 12px; text-align: center; }
+    .nav-btn { color: #64748b; transition: 0.2s; }
+    .nav-btn.active { color: #2563eb; }
+    .chip { padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #475569; white-space: nowrap; transition: 0.2s; }
+    .chip.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- GLOBAL LOADER -->
+<div id="globalLoader" class="fixed inset-0 modal-overlay hidden flex flex-col justify-center items-center px-4" style="z-index: 99999;">
+    <i class="fas fa-shield-halved fa-spin text-5xl text-blue-400 mb-3"></i>
+    <p id="loaderText" class="text-white font-bold tracking-widest uppercase text-xs">Verifying Security...</p>
+</div>
+
+<!-- ALERT MODAL -->
+<div id="customAlert" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99999;">
+    <div id="alertBox" class="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 border-emerald-500">
+        <div id="alertIcon" class="text-5xl mb-3">✅</div>
+        <h3 id="alertTitle" class="text-xl font-black mb-1.5 text-slate-800">Success</h3>
+        <p id="alertMessage" class="text-slate-500 text-sm mb-5 font-medium">Action completed.</p>
+        <button id="closeAlertBtn" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 shadow">Continue</button>
+    </div>
+</div>
+
+<!-- ================= SECURE ADMIN LOGIN ================= -->
+<div id="authContainer" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
+    <div class="bg-white p-7 sm:p-8 rounded-3xl shadow-2xl w-full max-w-md border border-slate-200">
+        <div class="text-center mb-6">
+            <div class="w-16 h-16 bg-slate-900 text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg text-2xl">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Rent Easy Admin</h1>
+            <p class="text-xs text-slate-500 font-semibold mt-1">Authorized Super Admin Access Only</p>
+        </div>
+
+        <div id="lockoutBanner" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-3 rounded-xl mb-4 text-center">
+            <i class="fas fa-lock mr-1"></i> Too many failed attempts. Wait <span id="lockoutTimer">60</span>s.
+        </div>
+
+        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" autocomplete="off">
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Admin Email</label>
+            <div class="relative mb-3">
+                <i class="fas fa-envelope absolute left-4 top-4 text-slate-400"></i>
+                <input type="email" id="adminEmail" required placeholder="Enter admin email" class="w-full bg-slate-50 border border-slate-200 pl-11 pr-4 py-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold">
+            </div>
+
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Security Password</label>
+            <div class="relative mb-2">
+                <i class="fas fa-key absolute left-4 top-4 text-slate-400"></i>
+                <input type="password" id="adminPassword" required placeholder="••••••••••••" class="w-full bg-slate-50 border border-slate-200 pl-11 pr-11 py-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold">
+                <button type="button" onclick="togglePassVisibility()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-700">
+                    <i id="passEyeIcon" class="fas fa-eye"></i>
+                </button>
+            </div>
+
+            <div class="text-right mb-5">
+                <button type="button" onclick="openAdminForgotModal()" class="text-xs font-bold text-blue-600 hover:underline">Forgot Admin Password?</button>
+            </div>
+
+            <button type="submit" id="adminLoginBtn" class="w-full bg-slate-900 text-white font-bold py-4 rounded-xl hover:bg-blue-600 transition shadow-lg text-sm tracking-wide flex items-center justify-center">
+                <i class="fas fa-shield-check mr-2"></i> Authenticate & Enter
+            </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-400 font-medium">
+            <i class="fas fa-lock text-emerald-500 mr-1"></i> Protected by Firebase Auth & Firestore Role Rules
+        </div>
+    </div>
+</div>
+
+<!-- ================= MAIN ADMIN DASHBOARD ================= -->
+<div id="appContainer" class="hidden min-h-screen w-full">
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="desktop-sidebar hidden fixed left-0 top-0 h-screen w-[265px] bg-slate-900 text-white flex-col z-40 shadow-xl">
+        <div class="p-6 border-b border-slate-800">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white shadow">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <div>
+                    <h2 class="font-black text-base tracking-wide">RENT EASY</h2>
+                    <p class="text-[10px] text-blue-400 font-bold uppercase tracking-widest">Super Admin</p>
+                </div>
+            </div>
+        </div>
+        <nav class="flex-1 p-4 overflow-y-auto">
+            <div class="sidebar-link active" data-tab="Overview" onclick="switchAdminTab('Overview')"><i class="fas fa-chart-pie"></i> Overview</div>
+            <div class="sidebar-link" data-tab="Approvals" onclick="switchAdminTab('Approvals')">
+                <i class="fas fa-crown"></i> Plan Approvals
+                <span id="sidebarPendingBadge" class="hidden ml-auto bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div class="sidebar-link" data-tab="Owners" onclick="switchAdminTab('Owners')"><i class="fas fa-user-tie"></i> Room Owners</div>
+            <div class="sidebar-link" data-tab="Tenants" onclick="switchAdminTab('Tenants')"><i class="fas fa-users"></i> Tenants</div>
+            <div class="sidebar-link" data-tab="Properties" onclick="switchAdminTab('Properties')"><i class="fas fa-building"></i> Properties & Rooms</div>
+            <div class="sidebar-link" data-tab="History" onclick="switchAdminTab('History')"><i class="fas fa-receipt"></i> Payment History</div>
+            <div class="sidebar-link" data-tab="Security" onclick="switchAdminTab('Security')"><i class="fas fa-shield-halved"></i> Admin Security</div>
+        </nav>
+        <div class="p-4 border-t border-slate-800">
+            <p id="sidebarAdminEmail" class="text-[11px] text-slate-400 truncate mb-2 px-1 font-mono"></p>
+            <button onclick="adminLogout()" class="w-full bg-red-500/15 text-red-400 hover:bg-red-600 hover:text-white font-bold py-2.5 rounded-xl transition text-xs flex items-center justify-center">
+                <i class="fas fa-power-off mr-2"></i> Secure Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="main-wrapper w-full">
+        <!-- TOP HEADER -->
+        <header class="bg-white border-b border-slate-200 px-4 py-3.5 sticky top-0 z-30 flex justify-between items-center shadow-sm">
+            <div class="flex items-center gap-2">
+                <span class="md:hidden w-8 h-8 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center text-sm"><i class="fas fa-crown"></i></span>
+                <div>
+                    <h1 class="font-black text-base sm:text-lg text-slate-800 leading-tight">Super Admin Panel</h1>
+                    <p class="text-[10px] text-slate-400 font-semibold hidden sm:block">Unified Control: Room Owner + Tenant Portals</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="refreshAllAdminData()" class="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center">
+                    <i class="fas fa-sync-alt mr-1.5"></i> Sync
+                </button>
+                <button onclick="adminLogout()" class="md:hidden bg-red-50 text-red-600 px-3 py-2 rounded-xl text-xs font-bold">
+                    <i class="fas fa-power-off"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="p-4 sm:p-6 tab-content">
+            <!-- 1. OVERVIEW TAB -->
+            <div id="tabOverview" class="space-y-5">
+                <!-- Pending Plan Upgrade Alert Banner -->
+                <div id="overviewApprovalBanner" onclick="switchAdminTab('Approvals')" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white p-4 sm:p-5 rounded-2xl shadow-lg cursor-pointer flex justify-between items-center gap-3 hover:opacity-95 transition">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-widest text-amber-100"><i class="fas fa-bell mr-1 animate-bounce"></i> Action Required</p>
+                        <h3 class="text-lg sm:text-xl font-black mt-0.5"><span id="bannerPendingCount">0</span> Plan Upgrade Request(s) Pending</h3>
+                        <p class="text-xs text-white/90 mt-0.5">Tap to verify payment, approve Pro subscription & update balance</p>
+                    </div>
+                    <div class="bg-white text-orange-600 font-black px-4 py-2.5 rounded-xl text-xs shrink-0 shadow">Review →</div>
+                </div>
+
+                <!-- KPI Grid -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600 cursor-pointer" onclick="switchAdminTab('Owners')">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Room Owners</p>
+                        <h3 id="kpiTotalOwners" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
+                        <p id="kpiOwnersSub" class="text-[11px] font-semibold text-blue-600 mt-1">0 Pro • 0 Active</p>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600 cursor-pointer" onclick="switchAdminTab('Tenants')">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Registered Tenants</p>
+                        <h3 id="kpiTotalTenants" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
+                        <p id="kpiTenantsSub" class="text-[11px] font-semibold text-indigo-600 mt-1">0 Linked Rooms</p>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-600 cursor-pointer" onclick="switchAdminTab('Properties')">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Houses & Rooms</p>
+                        <h3 id="kpiTotalRooms" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
+                        <p id="kpiRoomsSub" class="text-[11px] font-semibold text-emerald-600 mt-1">0 Houses • 0 Vacant</p>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500 cursor-pointer" onclick="switchAdminTab('Owners')">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Owners Wallet Pool</p>
+                        <h3 id="kpiTotalWallet" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">₹0</h3>
+                        <p class="text-[11px] font-semibold text-slate-500 mt-1">Total user wallet balance</p>
+                    </div>
+                </div>
+
+                <!-- Revenue & Volume Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
+                        <p class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Subscription Revenue</p>
+                        <h3 id="kpiSubRevenue" class="text-2xl font-black mt-1">₹0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Approved plan upgrades</p>
+                    </div>
+                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
+                        <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Rent & Deposit Volume</p>
+                        <h3 id="kpiRentVolume" class="text-2xl font-black mt-1">₹0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Recorded across platform</p>
+                    </div>
+                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
+                        <p class="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Deactivated Accounts</p>
+                        <h3 id="kpiBlockedUsers" class="text-2xl font-black mt-1">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Owners + Tenants blocked</p>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-black text-slate-800 text-base">Recent Transactions & Upgrades</h3>
+                        <button onclick="switchAdminTab('History')" class="text-xs font-bold text-blue-600 hover:underline">View All</button>
+                    </div>
+                    <div id="overviewRecentTx" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- 2. PLAN APPROVALS TAB -->
+            <div id="tabApprovals" class="hidden space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Plan Upgrade & Payment Approvals</h2>
+                        <p class="text-xs text-slate-500">Approve monthly/quarterly/yearly upgrades & credit owner wallets</p>
+                    </div>
+                    <div class="flex gap-2 overflow-x-auto scrollbar-hide">
+                        <button class="chip active" onclick="filterApprovals('Pending', this)">Pending</button>
+                        <button class="chip" onclick="filterApprovals('Approved', this)">Approved</button>
+                        <button class="chip" onclick="filterApprovals('Rejected', this)">Rejected</button>
+                        <button class="chip" onclick="filterApprovals('All', this)">All</button>
+                    </div>
+                </div>
+                <div id="approvalsList" class="space-y-3"></div>
+            </div>
+
+            <!-- 3. ROOM OWNERS TAB -->
+            <div id="tabOwners" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Room Owners Management</h2>
+                        <p class="text-xs text-slate-500">Manage Pro plans, wallet balance, activate/deactivate, reset password & delete</p>
+                    </div>
+                    <input type="text" id="ownerSearchInput" oninput="renderOwnersList()" placeholder="Search name, email, mobile, city..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                </div>
+                <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+                    <button class="chip active" onclick="setOwnerFilter('all', this)">All Owners</button>
+                    <button class="chip" onclick="setOwnerFilter('pro', this)">👑 Pro Active</button>
+                    <button class="chip" onclick="setOwnerFilter('free', this)">Free Plan</button>
+                    <button class="chip" onclick="setOwnerFilter('deactivated', this)">🚫 Deactivated</button>
+                </div>
+                <div id="ownersList" class="space-y-3"></div>
+            </div>
+
+            <!-- 4. TENANTS TAB -->
+            <div id="tabTenants" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Tenants Management (`web6.com`)</h2>
+                        <p class="text-xs text-slate-500">View linked rooms, activate/deactivate tenant access, reset password & delete</p>
+                    </div>
+                    <input type="text" id="tenantSearchInput" oninput="renderTenantsList()" placeholder="Search tenant name, email, mobile..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                </div>
+                <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+                    <button class="chip active" onclick="setTenantFilter('all', this)">All Tenants</button>
+                    <button class="chip" onclick="setTenantFilter('linked', this)">🔗 Linked Room</button>
+                    <button class="chip" onclick="setTenantFilter('unlinked', this)">Unlinked</button>
+                    <button class="chip" onclick="setTenantFilter('deactivated', this)">🚫 Deactivated</button>
+                </div>
+                <div id="tenantsList" class="space-y-3"></div>
+            </div>
+
+            <!-- 5. PROPERTIES & ROOMS TAB -->
+            <div id="tabProperties" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">All Properties & Rooms</h2>
+                        <p class="text-xs text-slate-500">Live status of every house & room across all owners</p>
+                    </div>
+                    <input type="text" id="propSearchInput" oninput="renderPropertiesList()" placeholder="Search house, owner, pincode, city..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                </div>
+                <div id="propertiesList" class="space-y-3"></div>
+            </div>
+
+            <!-- 6. PAYMENT HISTORY TAB -->
+            <div id="tabHistory" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Master Payment & Transaction Ledger</h2>
+                        <p class="text-xs text-slate-500">Subscriptions, wallet topups, rent & deposit records</p>
+                    </div>
+                    <input type="text" id="txSearchInput" oninput="renderMasterHistory()" placeholder="Search owner, tenant, room, type..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                </div>
+                <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+                    <button class="chip active" onclick="setTxFilter('all', this)">All</button>
+                    <button class="chip" onclick="setTxFilter('Subscription', this)">Subscriptions</button>
+                    <button class="chip" onclick="setTxFilter('Wallet', this)">Wallet Updates</button>
+                    <button class="chip" onclick="setTxFilter('Rent', this)">Rent Received</button>
+                    <button class="chip" onclick="setTxFilter('Deposit', this)">Deposits</button>
+                </div>
+                <div id="masterHistoryList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 7. ADMIN SECURITY TAB -->
+            <div id="tabSecurity" class="hidden max-w-xl space-y-4">
+                <h2 class="text-xl sm:text-2xl font-black text-slate-800">Admin Security & Account Controls</h2>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-blue-400 flex items-center justify-center text-xl"><i class="fas fa-shield-check"></i></div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase">Logged-in Super Admin</p>
+                            <p id="secAdminEmail" class="font-black text-slate-800 text-base">—</p>
+                            <p id="secAdminUid" class="text-[11px] font-mono text-slate-500">UID: —</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800 mb-1">Change / Reset Admin Password</h4>
+                        <p class="text-xs text-slate-500 mb-3">Aap apna new password directly yahan se update kar sakte hain (recent login required) ya email par password reset link bhej sakte hain.</p>
+                        <div class="flex gap-2 mb-3">
+                            <input type="password" id="newAdminPassInput" placeholder="New Password (min 8 chars)" class="flex-1 bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="changeMyAdminPassword()" class="bg-slate-900 text-white font-bold px-4 py-3 rounded-xl text-xs hover:bg-blue-600 transition shrink-0">Update Password</button>
+                        </div>
+                        <button onclick="sendResetToAdminEmail()" class="w-full bg-blue-50 text-blue-700 border border-blue-200 font-bold py-3 rounded-xl text-xs hover:bg-blue-100 transition">
+                            <i class="fas fa-envelope mr-1.5"></i> Send Password Reset Link to My Email
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- MOBILE BOTTOM NAV -->
+        <nav class="mobile-bottom-nav fixed bottom-0 w-full bg-white border-t border-slate-200 flex justify-around items-center h-[68px] z-40 shadow-lg md:hidden">
+            <button class="nav-btn active flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Overview')"><i class="fas fa-chart-pie text-lg mb-0.5"></i>Home</button>
+            <button class="nav-btn relative flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Approvals')">
+                <i class="fas fa-crown text-lg mb-0.5"></i>Approvals
+                <span id="mobPendingDot" class="hidden absolute top-2 right-5 w-2.5 h-2.5 bg-red-500 rounded-full"></span>
+            </button>
+            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Owners')"><i class="fas fa-user-tie text-lg mb-0.5"></i>Owners</button>
+            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Tenants')"><i class="fas fa-users text-lg mb-0.5"></i>Tenants</button>
+            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('History')"><i class="fas fa-receipt text-lg mb-0.5"></i>Ledger</button>
+        </nav>
+    </div>
+</div>
+
+<!-- ================= OWNER CONTROL MODAL (BALANCE, PREMIUM, STATUS, DELETE) ================= -->
+<div id="ownerControlModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-lg modal-content shadow-2xl border-t-4 border-blue-600">
+        <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
+            <div>
+                <span id="ocStatusPill" class="text-[10px] font-black px-2 py-0.5 rounded uppercase">ACTIVE</span>
+                <h3 id="ocOwnerName" class="text-xl font-black text-slate-800 mt-1">Owner Name</h3>
+                <p id="ocOwnerMeta" class="text-xs text-slate-500 font-medium">—</p>
+            </div>
+            <button onclick="closeModal('ownerControlModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Wallet Balance Control -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-black text-emerald-800 uppercase"><i class="fas fa-wallet mr-1"></i> Wallet Balance Control</span>
+                <span id="ocCurrentWallet" class="text-xl font-black text-emerald-700">₹0</span>
+            </div>
+            <div class="flex gap-2 mb-2">
+                <input type="number" id="ocWalletInput" placeholder="Enter amount ₹" class="flex-1 bg-white border border-emerald-300 p-2.5 rounded-xl text-sm font-bold outline-none">
+                <button onclick="adminUpdateOwnerWallet('add')" class="bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs hover:bg-emerald-700">+ Add</button>
+                <button onclick="adminUpdateOwnerWallet('deduct')" class="bg-amber-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs hover:bg-amber-700">- Deduct</button>
+                <button onclick="adminUpdateOwnerWallet('set')" class="bg-slate-800 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs hover:bg-black">Set Exact</button>
+            </div>
+            <p class="text-[10px] text-emerald-700 font-medium">Har balance update automatic master ledger mein record hoga.</p>
+        </div>
+
+        <!-- Premium Subscription Control -->
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-4">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-black text-blue-800 uppercase"><i class="fas fa-crown text-amber-500 mr-1"></i> Premium Plan Control</span>
+                <span id="ocPlanStatus" class="text-xs font-black text-blue-700">FREE</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-2.5">
+                <button onclick="adminSetOwnerPlan(1)" class="bg-white border border-blue-300 text-blue-700 font-bold py-2 rounded-xl text-xs hover:bg-blue-600 hover:text-white transition">+1 Month</button>
+                <button onclick="adminSetOwnerPlan(3)" class="bg-white border border-blue-300 text-blue-700 font-bold py-2 rounded-xl text-xs hover:bg-blue-600 hover:text-white transition">+3 Months</button>
+                <button onclick="adminSetOwnerPlan(12)" class="bg-white border border-blue-300 text-blue-700 font-bold py-2 rounded-xl text-xs hover:bg-blue-600 hover:text-white transition">+1 Year</button>
+            </div>
+            <div class="flex gap-2">
+                <input type="number" id="ocCustomDays" placeholder="Custom days (e.g. 15)" class="flex-1 bg-white border border-blue-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+                <button onclick="adminSetOwnerCustomDays()" class="bg-blue-600 text-white font-bold px-3.5 rounded-xl text-xs">Grant Days</button>
+                <button onclick="adminDowngradeToFree()" class="bg-slate-200 text-slate-700 font-bold px-3 rounded-xl text-xs hover:bg-slate-300">Set Free</button>
+            </div>
+        </div>
+
+        <!-- Account Security Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <button id="ocToggleActiveBtn" onclick="adminToggleOwnerStatus()" class="font-bold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center"></button>
+            <button onclick="adminSendOwnerPasswordReset()" class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-3 rounded-xl text-xs hover:bg-indigo-100 flex items-center justify-center">
+                <i class="fas fa-key mr-1.5"></i> Reset Password
+            </button>
+            <button onclick="adminDeleteOwnerAccount()" class="bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-xl text-xs hover:bg-red-600 hover:text-white transition flex items-center justify-center">
+                <i class="fas fa-trash-alt mr-1.5"></i> Delete Account
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= PLAN APPROVAL MODAL ================= -->
+<div id="approvePlanModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[80]">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md modal-content shadow-2xl border-t-4 border-amber-500">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+            <h3 class="font-black text-lg text-slate-800"><i class="fas fa-crown text-amber-500 mr-2"></i>Approve Plan Upgrade</h3>
+            <button onclick="closeModal('approvePlanModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="apSummaryBox" class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs space-y-1.5 mb-4"></div>
+        <div class="space-y-3 mb-5">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Months to Activate</label>
+                <input type="number" id="apMonthsInput" min="1" value="1" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl font-black text-sm">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Optional Bonus Wallet Credit (₹)</label>
+                <input type="number" id="apBonusWalletInput" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl font-bold text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="confirmApprovePlanRequest()" class="bg-emerald-600 text-white font-black py-3.5 rounded-xl shadow hover:bg-emerald-700 text-xs">
+                <i class="fas fa-check-circle mr-1"></i> Approve & Activate
+            </button>
+            <button onclick="confirmRejectPlanRequest()" class="bg-red-500 text-white font-bold py-3.5 rounded-xl shadow hover:bg-red-600 text-xs">
+                <i class="fas fa-times-circle mr-1"></i> Reject Request
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= ADMIN FORGOT PASSWORD MODAL ================= -->
+<div id="adminForgotModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4 z-[90]">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm modal-content shadow-2xl border-t-4 border-blue-600">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-black text-lg text-slate-800">Reset Admin Password</h3>
+            <button onclick="closeModal('adminForgotModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Apna registered Super Admin email enter karein. Reset link aapke inbox mein aa jayega.</p>
+        <input type="email" id="adminResetEmailInput" placeholder="Enter admin email" class="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm mb-4 outline-none focus:ring-2 focus:ring-blue-500">
+        <button onclick="submitAdminPasswordReset()" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl text-sm hover:bg-blue-700">Send Reset Link</button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, setPersistence, browserSessionPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, updatePassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, getDocs, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
+    authDomain: "rent-easy-web.firebaseapp.com",
+    projectId: "rent-easy-web",
+    storageBucket: "rent-easy-web.firebasestorage.app",
+    messagingSenderId: "441449420109",
+    appId: "1:441449420109:web:81c8c5293c0e7fe8795304"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Session-only persistence: closes session automatically when browser tab closes
+await setPersistence(auth, browserSessionPersistence);
+
+/* ================= STATE ================= */
+let adminUser = null;
+let allOwners = [];
+let allTenants = [];
+let allHouses = [];
+let allRooms = [];
+let allUpgradeRequests = [];
+let allTransactions = [];
+
+let ownerFilter = 'all';
+let tenantFilter = 'all';
+let approvalFilter = 'Pending';
+let txFilter = 'all';
+let selectedOwnerObj = null;
+let selectedApprovalReq = null;
+
+/* ================= ANTI-BRUTEFORCE & INACTIVITY LOCK ================= */
+let failedAttempts = 0;
+let lockoutUntil = 0;
+let inactivityTimer = null;
+
+function resetInactivityTimer() {
+    if (!adminUser) return;
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(async () => {
+        await signOut(auth);
+        showAlert('error', 'Session Locked', '15 minutes inactivity ke karan security ke liye auto-logout ho gaya.');
+    }, 15 * 60 * 1000);
+}
+['click', 'keydown', 'mousemove', 'touchstart'].forEach(evt => document.addEventListener(evt, resetInactivityTimer, { passive: true }));
+
+/* ================= UI HELPERS ================= */
+const showLoader = (txt = 'Loading...') => {
+    document.getElementById('loaderText').innerText = txt;
+    document.getElementById('globalLoader').classList.remove('hidden');
+};
+const hideLoader = () => document.getElementById('globalLoader').classList.add('hidden');
+window.closeModal = (id) => document.getElementById(id)?.classList.add('hidden');
+
+window.showAlert = (type, title, msg, cb) => {
+    const ab = document.getElementById('customAlert');
+    const box = document.getElementById('alertBox');
+    const btn = document.getElementById('closeAlertBtn');
+    document.getElementById('alertIcon').innerText = type === 'success' ? '✅' : '⚠️';
+    document.getElementById('alertTitle').innerText = title;
+    document.getElementById('alertMessage').innerText = msg;
+    box.className = `bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 ${type === 'success' ? 'border-emerald-500' : 'border-red-500'}`;
+    btn.className = `w-full text-white font-bold py-3 rounded-xl shadow ${type === 'success' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`;
+    ab.classList.remove('hidden');
+    btn.onclick = () => { ab.classList.add('hidden'); if (cb) cb(); };
+};
+
+window.togglePassVisibility = () => {
+    const inp = document.getElementById('adminPassword');
+    const icon = document.getElementById('passEyeIcon');
+    if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+    else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+};
+
+window.switchAdminTab = (tabName) => {
+    ['Overview', 'Approvals', 'Owners', 'Tenants', 'Properties', 'History', 'Security'].forEach(t => {
+        document.getElementById('tab' + t)?.classList.add('hidden');
+    });
+    document.getElementById('tab' + tabName)?.classList.remove('hidden');
+
+    document.querySelectorAll('.sidebar-link').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tabName);
+    });
+    const mobTabs = ['Overview', 'Approvals', 'Owners', 'Tenants', 'History'];
+    document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', mobTabs[i] === tabName);
+    });
+};
+
+/* ================= AUTH & ROLE GUARD ================= */
+window.handleAdminLogin = async (e) => {
+    e.preventDefault();
+    if (Date.now() < lockoutUntil) return;
+    const email = document.getElementById('adminEmail').value.trim();
+    const pass = document.getElementById('adminPassword').value;
+    if (!email || !pass) return;
+
+    showLoader('Verifying Super Admin...');
+    try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        failedAttempts = 0;
+        document.getElementById('adminPassword').value = '';
+    } catch (err) {
+        hideLoader();
+        failedAttempts++;
+        if (failedAttempts >= 5) {
+            lockoutUntil = Date.now() + 60000;
+            const banner = document.getElementById('lockoutBanner');
+            banner.classList.remove('hidden');
+            const interval = setInterval(() => {
+                const rem = Math.ceil((lockoutUntil - Date.now()) / 1000);
+                if (rem <= 0) {
+                    clearInterval(interval);
+                    banner.classList.add('hidden');
+                    failedAttempts = 0;
+                } else {
+                    document.getElementById('lockoutTimer').innerText = rem;
+                }
+            }, 1000);
+        }
+        showAlert('error', 'Access Denied', 'Invalid credentials ya unauthorized account.');
+    }
+};
+
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        adminUser = null;
+        clearTimeout(inactivityTimer);
+        document.getElementById('appContainer').classList.add('hidden');
+        document.getElementById('authContainer').classList.remove('hidden');
+        hideLoader();
+        return;
+    }
+
+    showLoader('Checking Admin Role...');
+    try {
+        // Strict server-verified admin role document check
+        const adminDoc = await getDoc(doc(db, "admins", user.uid));
+        if (!adminDoc.exists() || adminDoc.data().role !== 'super_admin' || adminDoc.data().isActive === false) {
+            await signOut(auth);
+            hideLoader();
+            showAlert('error', 'Unauthorized Access', 'Is account ke paas Super Admin permission nahi hai.');
+            return;
+        }
+
+        adminUser = user;
+        document.getElementById('sidebarAdminEmail').innerText = user.email;
+        document.getElementById('secAdminEmail').innerText = user.email;
+        document.getElementById('secAdminUid').innerText = 'UID: ' + user.uid;
+
+        await refreshAllAdminData();
+        document.getElementById('authContainer').classList.add('hidden');
+        document.getElementById('appContainer').classList.remove('hidden');
+        resetInactivityTimer();
+        hideLoader();
+    } catch (e) {
+        await signOut(auth);
+        hideLoader();
+        showAlert('error', 'Security Error', e.message);
+    }
+});
+
+window.adminLogout = async () => {
+    if (!confirm('Super Admin Panel se logout karein?')) return;
+    showLoader('Logging out...');
+    await signOut(auth);
+    hideLoader();
+};
+
+window.openAdminForgotModal = () => document.getElementById('adminForgotModal').classList.remove('hidden');
+window.submitAdminPasswordReset = async () => {
+    const email = document.getElementById('adminResetEmailInput').value.trim();
+    if (!email) return showAlert('error', 'Required', 'Email enter karein.');
+    showLoader('Sending reset link...');
+    try {
+        await sendPasswordResetEmail(auth, email);
+        hideLoader();
+        closeModal('adminForgotModal');
+        showAlert('success', 'Reset Link Sent', 'Apna email inbox check karein.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.changeMyAdminPassword = async () => {
+    const newPass = document.getElementById('newAdminPassInput').value;
+    if (!newPass || newPass.length < 8) return showAlert('error', 'Weak Password', 'Kam se kam 8 characters ka strong password rakhein.');
+    showLoader('Updating password...');
+    try {
+        await updatePassword(auth.currentUser, newPass);
+        document.getElementById('newAdminPassInput').value = '';
+        hideLoader();
+        showAlert('success', 'Password Updated', 'Aapka Admin password securely update ho gaya.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Re-login Required', 'Security ke liye ek baar logout karke dubara login karein, phir password change karein.');
+    }
+};
+
+window.sendResetToAdminEmail = async () => {
+    if (!adminUser?.email) return;
+    showLoader('Sending reset email...');
+    try {
+        await sendPasswordResetEmail(auth, adminUser.email);
+        hideLoader();
+        showAlert('success', 'Email Sent', `${adminUser.email} par reset link bhej diya gaya hai.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+/* ================= MASTER DATA SYNC ================= */
+window.refreshAllAdminData = async () => {
+    showLoader('Syncing All Databases...');
+    try {
+        const [uSnap, tSnap, hSnap, reqSnap, txSnap] = await Promise.all([
+            getDocs(collection(db, "users")),
+            getDocs(collection(db, "tenants")),
+            getDocs(collection(db, "houses")),
+            getDocs(collection(db, "admin_requests")),
+            getDocs(collection(db, "transactions"))
+        ]);
+
+        allOwners = [];
+        uSnap.forEach(d => allOwners.push({ id: d.id, ...d.data() }));
+
+        allTenants = [];
+        tSnap.forEach(d => allTenants.push({ id: d.id, ...d.data() }));
+
+        allHouses = [];
+        allRooms = [];
+        for (const hDoc of hSnap.docs) {
+            const hd = { id: hDoc.id, ...hDoc.data() };
+            allHouses.push(hd);
+            const rSnap = await getDocs(collection(db, "houses", hDoc.id, "rooms"));
+            rSnap.forEach(rDoc => {
+                allRooms.push({ id: rDoc.id, houseId: hDoc.id, houseName: hd.houseName, ownerId: hd.ownerId, ...rDoc.data() });
+            });
+        }
+
+        allUpgradeRequests = [];
+        reqSnap.forEach(d => allUpgradeRequests.push({ id: d.id, ...d.data() }));
+        allUpgradeRequests.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+        allTransactions = [];
+        txSnap.forEach(d => allTransactions.push({ id: d.id, ...d.data() }));
+        allTransactions.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+        updateOverviewKPIs();
+        renderApprovalsList();
+        renderOwnersList();
+        renderTenantsList();
+        renderPropertiesList();
+        renderMasterHistory();
+        hideLoader();
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Sync Failed', e.message);
+    }
+};
+
+function isOwnerProActive(o) {
+    if (o.planType !== 'pro') return false;
+    if (o.planExpiry && new Date(o.planExpiry) <= new Date()) return false;
+    return true;
+}
+
+function isAccountActive(acc) {
+    return !(acc.isVerified === false || acc.isVerified === "false" || acc.isVerified === 0);
+}
+
+/* ================= 1. OVERVIEW KPIS ================= */
+function updateOverviewKPIs() {
+    const activeOwners = allOwners.filter(isAccountActive).length;
+    const proOwners = allOwners.filter(isOwnerProActive).length;
+    const totalWallet = allOwners.reduce((s, o) => s + (Number(o.walletBalance) || 0), 0);
+
+    const activeTenants = allTenants.filter(isAccountActive).length;
+    const linkedTenants = allTenants.filter(t => (t.linkedRooms || []).length > 0).length;
+
+    const liveHouses = allHouses.filter(h => !h.isDeleted);
+    const liveRooms = allRooms.filter(r => !r.isDeleted);
+    const vacantRooms = liveRooms.filter(r => r.occupancyStatus === 'Vacant').length;
+
+    const pendingReqs = allUpgradeRequests.filter(r => (r.status || '').toLowerCase().includes('pending'));
+    const blockedCount = allOwners.filter(o => !isAccountActive(o)).length + allTenants.filter(t => !isAccountActive(t)).length;
+
+    let subRev = 0, rentVol = 0;
+    allTransactions.forEach(tx => {
+        if (tx.status === 'Deleted') return;
+        const amt = Number(tx.amount) || 0;
+        if ((tx.type || '').includes('Subscription') || (tx.type || '').includes('Wallet')) subRev += amt;
+        else if ((tx.type || '').includes('Rent') || (tx.type || '').includes('Deposit Received')) rentVol += amt;
+    });
+
+    document.getElementById('kpiTotalOwners').innerText = allOwners.length;
+    document.getElementById('kpiOwnersSub').innerText = `${proOwners} Pro • ${activeOwners} Active`;
+    document.getElementById('kpiTotalTenants').innerText = allTenants.length;
+    document.getElementById('kpiTenantsSub').innerText = `${linkedTenants} Linked • ${activeTenants} Active`;
+    document.getElementById('kpiTotalRooms').innerText = liveRooms.length;
+    document.getElementById('kpiRoomsSub').innerText = `${liveHouses.length} Houses • ${vacantRooms} Vacant`;
+    document.getElementById('kpiTotalWallet').innerText = '₹' + totalWallet.toLocaleString('en-IN');
+
+    document.getElementById('kpiSubRevenue').innerText = '₹' + subRev.toLocaleString('en-IN');
+    document.getElementById('kpiRentVolume').innerText = '₹' + rentVol.toLocaleString('en-IN');
+    document.getElementById('kpiBlockedUsers').innerText = blockedCount;
+
+    // Pending approval badges
+    const banner = document.getElementById('overviewApprovalBanner');
+    const sbBadge = document.getElementById('sidebarPendingBadge');
+    const mobDot = document.getElementById('mobPendingDot');
+    if (pendingReqs.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('bannerPendingCount').innerText = pendingReqs.length;
+        sbBadge.innerText = pendingReqs.length;
+        sbBadge.classList.remove('hidden');
+        mobDot.classList.remove('hidden');
+    } else {
+        banner.classList.add('hidden');
+        sbBadge.classList.add('hidden');
+        mobDot.classList.add('hidden');
+    }
+
+    // Recent 6 transactions
+    const recentBox = document.getElementById('overviewRecentTx');
+    const recent = allTransactions.slice(0, 6);
+    if (recent.length === 0) {
+        recentBox.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No transactions recorded yet.</p>';
+    } else {
+        recentBox.innerHTML = recent.map(t => {
+            const owner = allOwners.find(o => o.id === t.ownerId);
+            const dStr = t.date ? new Date(t.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+            return `<div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs">
+                <div>
+                    <p class="font-bold text-slate-800">${t.type || 'Transaction'} <span class="text-slate-400 font-normal">• ${owner ? owner.ownerName : (t.tenantName || 'User')}</span></p>
+                    <p class="text-[11px] text-slate-500">${dStr} • Mode: ${t.mode || 'N/A'}</p>
+                </div>
+                <span class="font-black text-sm text-emerald-600">₹${Number(t.amount || 0).toLocaleString('en-IN')}</span>
+            </div>`;
+        }).join('');
+    }
+}
+
+/* ================= 2. PLAN UPGRADE APPROVALS ================= */
+window.filterApprovals = (status, btn) => {
+    approvalFilter = status;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderApprovalsList();
+};
+
+function renderApprovalsList() {
+    const list = document.getElementById('approvalsList');
+    const filtered = allUpgradeRequests.filter(r => {
+        const st = (r.status || 'Pending Verification');
+        if (approvalFilter === 'All') return true;
+        if (approvalFilter === 'Pending') return st.toLowerCase().includes('pending');
+        return st.toLowerCase() === approvalFilter.toLowerCase();
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No ${approvalFilter} plan requests found.</div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(req => {
+        const owner = allOwners.find(o => o.id === req.ownerId) || {};
+        const isPending = (req.status || '').toLowerCase().includes('pending');
+        const dateStr = req.date ? new Date(req.date).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const badgeCls = isPending ? 'bg-amber-100 text-amber-800 border-amber-300' : (req.status === 'Approved' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-700 border-red-300');
+
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full border ${badgeCls}">${(req.status || 'PENDING').toUpperCase()}</span>
+                    <span class="font-black text-slate-800 text-base">${owner.ownerName || 'Unknown Owner'}</span>
+                    <span class="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">RE-OWN-${(req.ownerId || '').substring(0,6).toUpperCase()}</span>
+                </div>
+                <p class="text-xs text-slate-500 font-semibold">${owner.emailId || ''} • 📱 ${owner.mobileNumber || 'N/A'} • Wallet: <strong class="text-emerald-600">₹${owner.walletBalance || 0}</strong></p>
+                <p class="text-xs font-bold text-blue-700">Requested: ${req.plan || 'Pro Plan'} — <span class="text-base font-black text-slate-900">₹${req.amount || 0}</span> <span class="text-slate-400 font-normal">(${dateStr})</span></p>
+            </div>
+            ${isPending ? `<button onclick="openApprovePlanModal('${req.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow shrink-0">Verify & Approve</button>` : ''}
+        </div>`;
+    }).join('');
+}
+
+window.openApprovePlanModal = (reqId) => {
+    const req = allUpgradeRequests.find(r => r.id === reqId);
+    if (!req) return;
+    selectedApprovalReq = req;
+    const owner = allOwners.find(o => o.id === req.ownerId) || {};
+    const amt = Number(req.amount) || 99;
+    let defaultMonths = 1;
+    if (amt === 600) defaultMonths = 3;
+    else if (amt === 1100) defaultMonths = 12;
+    else if (amt > 99) defaultMonths = Math.max(1, Math.round(amt / 99));
+
+    document.getElementById('apSummaryBox').innerHTML = `
+        <p><strong>Owner:</strong> ${owner.ownerName || 'N/A'} (${owner.emailId || ''})</p>
+        <p><strong>Requested Plan:</strong> ${req.plan || 'Pro'} — <strong>₹${amt}</strong></p>
+        <p><strong>Current Plan:</strong> ${isOwnerProActive(owner) ? 'PRO (Valid till ' + new Date(owner.planExpiry).toLocaleDateString('en-GB') + ')' : 'FREE'}</p>
+        <p><strong>Current Wallet:</strong> ₹${owner.walletBalance || 0}</p>
+    `;
+    document.getElementById('apMonthsInput').value = defaultMonths;
+    document.getElementById('apBonusWalletInput').value = 0;
+    document.getElementById('approvePlanModal').classList.remove('hidden');
+};
+
+window.confirmApprovePlanRequest = async () => {
+    if (!selectedApprovalReq) return;
+    const months = Math.max(1, parseInt(document.getElementById('apMonthsInput').value) || 1);
+    const bonusWallet = Math.max(0, Number(document.getElementById('apBonusWalletInput').value) || 0);
+    const owner = allOwners.find(o => o.id === selectedApprovalReq.ownerId);
+    if (!owner) return showAlert('error', 'Missing Owner', 'Owner account database mein nahi mila.');
+
+    showLoader('Activating Subscription...');
+    try {
+        let baseDate = new Date();
+        if (owner.planExpiry && new Date(owner.planExpiry) > baseDate) baseDate = new Date(owner.planExpiry);
+        baseDate.setMonth(baseDate.getMonth() + months);
+
+        const newWallet = (Number(owner.walletBalance) || 0) + bonusWallet;
+        await updateDoc(doc(db, "users", owner.id), {
+            planType: 'pro',
+            planExpiry: baseDate.toISOString(),
+            walletBalance: newWallet,
+            isVerified: true
+        });
+
+        await updateDoc(doc(db, "admin_requests", selectedApprovalReq.id), {
+            status: 'Approved',
+            approvedAt: new Date().toISOString(),
+            approvedBy: adminUser.email
+        });
+
+        await addDoc(collection(db, "transactions"), {
+            ownerId: owner.id,
+            houseName: 'Admin Portal',
+            roomName: 'Subscription',
+            tenantName: owner.ownerName || 'Owner',
+            amount: Number(selectedApprovalReq.amount) || 0,
+            mode: 'UPI (Admin Approved)',
+            type: 'Subscription Purchased',
+            status: 'Active',
+            date: new Date().toISOString(),
+            note: `Approved ${months} month(s) Pro plan`
+        });
+
+        closeModal('approvePlanModal');
+        await refreshAllAdminData();
+        showAlert('success', 'Plan Approved!', `${owner.ownerName} ka Pro plan ${baseDate.toLocaleDateString('en-GB')} tak active ho gaya.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.confirmRejectPlanRequest = async () => {
+    if (!selectedApprovalReq) return;
+    if (!confirm('Is upgrade request ko reject karein?')) return;
+    showLoader('Rejecting...');
+    try {
+        await updateDoc(doc(db, "admin_requests", selectedApprovalReq.id), {
+            status: 'Rejected',
+            rejectedAt: new Date().toISOString()
+        });
+        closeModal('approvePlanModal');
+        await refreshAllAdminData();
+        showAlert('success', 'Rejected', 'Upgrade request reject kar di gayi.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+/* ================= 3. ROOM OWNERS MANAGEMENT ================= */
+window.setOwnerFilter = (f, btn) => {
+    ownerFilter = f;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderOwnersList();
+};
+
+window.renderOwnersList = () => {
+    const q = (document.getElementById('ownerSearchInput')?.value || '').toLowerCase().trim();
+    const list = document.getElementById('ownersList');
+    const filtered = allOwners.filter(o => {
+        const active = isAccountActive(o);
+        const pro = isOwnerProActive(o);
+        if (ownerFilter === 'pro' && !pro) return false;
+        if (ownerFilter === 'free' && pro) return false;
+        if (ownerFilter === 'deactivated' && active) return false;
+        if (!q) return true;
+        const hay = `${o.ownerName || ''} ${o.emailId || ''} ${o.mobileNumber || ''} ${o.city || ''} ${o.id}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No owners found.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(o => {
+        const active = isAccountActive(o);
+        const pro = isOwnerProActive(o);
+        const ownerHouses = allHouses.filter(h => h.ownerId === o.id && !h.isDeleted).length;
+        const ownerRooms = allRooms.filter(r => r.ownerId === o.id && !r.isDeleted).length;
+        const expStr = o.planExpiry ? new Date(o.planExpiry).toLocaleDateString('en-GB') : '—';
+
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${pro ? 'bg-blue-600 text-white' : 'bg-amber-100 text-amber-800'}">${pro ? '👑 PRO (' + expStr + ')' : 'FREE'}</span>
+                    <h4 class="font-black text-slate-800 text-base truncate">${o.ownerName || 'Unnamed Owner'}</h4>
+                </div>
+                <p class="text-xs text-slate-500 font-medium truncate">${o.emailId || ''} • 📱 ${o.mobileNumber || 'N/A'} • ${o.city || ''} ${o.pincode || ''}</p>
+                <div class="flex items-center gap-3 text-xs font-bold pt-0.5">
+                    <span class="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">Wallet: ₹${Number(o.walletBalance || 0).toLocaleString('en-IN')}</span>
+                    <span class="text-slate-600">${ownerHouses} Houses • ${ownerRooms} Rooms</span>
+                </div>
+            </div>
+            <button onclick="openOwnerControlModal('${o.id}')" class="bg-slate-900 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shrink-0">
+                <i class="fas fa-sliders mr-1.5"></i> Manage Control
+            </button>
+        </div>`;
+    }).join('');
+};
+
+window.openOwnerControlModal = (ownerId) => {
+    const o = allOwners.find(x => x.id === ownerId);
+    if (!o) return;
+    selectedOwnerObj = o;
+    const active = isAccountActive(o);
+    const pro = isOwnerProActive(o);
+
+    const pill = document.getElementById('ocStatusPill');
+    pill.innerText = active ? 'ACTIVE ACCOUNT' : 'DEACTIVATED / BLOCKED';
+    pill.className = `text-[10px] font-black px-2.5 py-0.5 rounded uppercase ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
+
+    document.getElementById('ocOwnerName').innerText = o.ownerName || 'Owner';
+    document.getElementById('ocOwnerMeta').innerText = `${o.emailId || ''} • ${o.mobileNumber || ''}`;
+    document.getElementById('ocCurrentWallet').innerText = '₹' + Number(o.walletBalance || 0).toLocaleString('en-IN');
+    document.getElementById('ocWalletInput').value = '';
+    document.getElementById('ocCustomDays').value = '';
+
+    document.getElementById('ocPlanStatus').innerText = pro
+        ? `PRO (Till ${new Date(o.planExpiry).toLocaleDateString('en-GB')})`
+        : 'FREE PLAN';
+
+    const toggleBtn = document.getElementById('ocToggleActiveBtn');
+    if (active) {
+        toggleBtn.className = 'bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center';
+        toggleBtn.innerHTML = '<i class="fas fa-ban mr-1.5"></i> Deactivate Account';
+    } else {
+        toggleBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center';
+        toggleBtn.innerHTML = '<i class="fas fa-check-circle mr-1.5"></i> Activate Account';
+    }
+
+    document.getElementById('ownerControlModal').classList.remove('hidden');
+};
+
+window.adminUpdateOwnerWallet = async (mode) => {
+    if (!selectedOwnerObj) return;
+    const val = Number(document.getElementById('ocWalletInput').value);
+    if (isNaN(val) || val < 0 || (mode !== 'set' && val === 0)) {
+        return showAlert('error', 'Invalid Amount', 'Sahi amount enter karein.');
+    }
+    const curr = Number(selectedOwnerObj.walletBalance) || 0;
+    let nextBal = curr;
+    let diffAmt = val;
+    let noteTxt = '';
+
+    if (mode === 'add') { nextBal = curr + val; noteTxt = `Admin added ₹${val} to wallet`; }
+    else if (mode === 'deduct') {
+        if (val > curr) return showAlert('error', 'Insufficient Wallet', `Current wallet balance sirf ₹${curr} hai.`);
+        nextBal = curr - val;
+        noteTxt = `Admin deducted ₹${val} from wallet`;
+    } else {
+        nextBal = val;
+        diffAmt = Math.abs(val - curr);
+        noteTxt = `Admin set wallet balance to ₹${val}`;
+    }
+
+    showLoader('Updating Wallet...');
+    try {
+        await updateDoc(doc(db, "users", selectedOwnerObj.id), { walletBalance: nextBal });
+        await addDoc(collection(db, "transactions"), {
+            ownerId: selectedOwnerObj.id,
+            houseName: 'Admin Panel',
+            roomName: 'Wallet',
+            tenantName: selectedOwnerObj.ownerName || 'Owner',
+            amount: diffAmt,
+            mode: 'Admin Adjustment',
+            type: 'Wallet Topup',
+            status: 'Active',
+            date: new Date().toISOString(),
+            note: noteTxt
+        });
+        await refreshAllAdminData();
+        openOwnerControlModal(selectedOwnerObj.id);
+        showAlert('success', 'Wallet Updated', `${selectedOwnerObj.ownerName} ka naya balance ₹${nextBal} hai.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminSetOwnerPlan = async (months) => {
+    if (!selectedOwnerObj) return;
+    showLoader('Updating Plan...');
+    try {
+        let base = new Date();
+        if (selectedOwnerObj.planExpiry && new Date(selectedOwnerObj.planExpiry) > base) base = new Date(selectedOwnerObj.planExpiry);
+        base.setMonth(base.getMonth() + months);
+
+        await updateDoc(doc(db, "users", selectedOwnerObj.id), {
+            planType: 'pro',
+            planExpiry: base.toISOString()
+        });
+        await addDoc(collection(db, "transactions"), {
+            ownerId: selectedOwnerObj.id,
+            houseName: 'Admin Panel',
+            roomName: 'Subscription',
+            tenantName: selectedOwnerObj.ownerName || 'Owner',
+            amount: 0,
+            mode: 'Admin Grant',
+            type: 'Subscription Purchased',
+            status: 'Active',
+            date: new Date().toISOString(),
+            note: `Admin granted ${months} month(s) Pro`
+        });
+        await refreshAllAdminData();
+        openOwnerControlModal(selectedOwnerObj.id);
+        showAlert('success', 'Pro Activated', `Plan valid till ${base.toLocaleDateString('en-GB')}`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminSetOwnerCustomDays = async () => {
+    if (!selectedOwnerObj) return;
+    const days = parseInt(document.getElementById('ocCustomDays').value) || 0;
+    if (days <= 0) return showAlert('error', 'Invalid Days', 'Valid number of days daalein.');
+    showLoader('Granting Pro Days...');
+    try {
+        let base = new Date();
+        if (selectedOwnerObj.planExpiry && new Date(selectedOwnerObj.planExpiry) > base) base = new Date(selectedOwnerObj.planExpiry);
+        base.setDate(base.getDate() + days);
+
+        await updateDoc(doc(db, "users", selectedOwnerObj.id), {
+            planType: 'pro',
+            planExpiry: base.toISOString()
+        });
+        await refreshAllAdminData();
+        openOwnerControlModal(selectedOwnerObj.id);
+        showAlert('success', 'Pro Extended', `${days} days add kar diye gaye.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminDowngradeToFree = async () => {
+    if (!selectedOwnerObj) return;
+    if (!confirm('Is owner ko Free Plan par wapas set karein?')) return;
+    showLoader('Setting Free Plan...');
+    try {
+        await updateDoc(doc(db, "users", selectedOwnerObj.id), { planType: 'free', planExpiry: null });
+        await refreshAllAdminData();
+        openOwnerControlModal(selectedOwnerObj.id);
+        showAlert('success', 'Updated', 'Owner ko Free plan par set kar diya gaya.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminToggleOwnerStatus = async () => {
+    if (!selectedOwnerObj) return;
+    const currentlyActive = isAccountActive(selectedOwnerObj);
+    const nextState = !currentlyActive;
+    showLoader(nextState ? 'Activating...' : 'Deactivating...');
+    try {
+        await updateDoc(doc(db, "users", selectedOwnerObj.id), { isVerified: nextState });
+        await refreshAllAdminData();
+        openOwnerControlModal(selectedOwnerObj.id);
+        showAlert('success', nextState ? 'Account Activated' : 'Account Deactivated',
+            nextState ? 'Owner ab login kar sakta hai.' : 'Owner ko block kar diya gaya hai.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminSendOwnerPasswordReset = async () => {
+    if (!selectedOwnerObj?.emailId) return showAlert('error', 'No Email', 'Owner ka email available nahi hai.');
+    showLoader('Sending reset link...');
+    try {
+        await sendPasswordResetEmail(auth, selectedOwnerObj.emailId);
+        hideLoader();
+        showAlert('success', 'Reset Link Sent', `${selectedOwnerObj.emailId} par password reset link bhej diya gaya hai.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminDeleteOwnerAccount = async () => {
+    if (!selectedOwnerObj) return;
+    if (!confirm(`WARNING: "${selectedOwnerObj.ownerName}" ka Firestore profile permanent delete ho jayega. Continue karein?`)) return;
+    showLoader('Deleting Owner Profile...');
+    try {
+        await deleteDoc(doc(db, "users", selectedOwnerObj.id));
+        closeModal('ownerControlModal');
+        await refreshAllAdminData();
+        showAlert('success', 'Deleted', 'Owner account record delete kar diya gaya.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+/* ================= 4. TENANTS MANAGEMENT ================= */
+window.setTenantFilter = (f, btn) => {
+    tenantFilter = f;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderTenantsList();
+};
+
+window.renderTenantsList = () => {
+    const q = (document.getElementById('tenantSearchInput')?.value || '').toLowerCase().trim();
+    const list = document.getElementById('tenantsList');
+    const filtered = allTenants.filter(t => {
+        const active = isAccountActive(t);
+        const linkedCount = (t.linkedRooms || []).length;
+        if (tenantFilter === 'linked' && linkedCount === 0) return false;
+        if (tenantFilter === 'unlinked' && linkedCount > 0) return false;
+        if (tenantFilter === 'deactivated' && active) return false;
+        if (!q) return true;
+        const hay = `${t.fullName || ''} ${t.email || ''} ${t.mobile || ''} ${t.city || ''} ${t.state || ''}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No tenants found.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+        const active = isAccountActive(t);
+        const linkedCount = (t.linkedRooms || []).length;
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${linkedCount} Linked Room(s)</span>
+                    <h4 class="font-black text-slate-800 text-base truncate">${t.fullName || 'Tenant'}</h4>
+                </div>
+                <p class="text-xs text-slate-500 font-medium truncate">${t.email || ''} • 📱 ${t.mobile || 'N/A'} • ${t.city || ''}, ${t.state || ''}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <button onclick="adminToggleTenantStatus('${t.id}', ${!active})" class="${active ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'} font-bold px-3 py-2 rounded-xl text-xs">
+                    ${active ? 'Deactivate' : 'Activate'}
+                </button>
+                <button onclick="adminResetTenantPass('${t.email || ''}')" class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-3 py-2 rounded-xl text-xs">
+                    Reset Pass
+                </button>
+                <button onclick="adminDeleteTenant('${t.id}', '${(t.fullName || 'Tenant').replace(/'/g, '')}')" class="bg-red-50 text-red-600 border border-red-200 font-bold px-3 py-2 rounded-xl text-xs hover:bg-red-600 hover:text-white transition">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+};
+
+window.adminToggleTenantStatus = async (tId, nextState) => {
+    showLoader(nextState ? 'Activating Tenant...' : 'Deactivating Tenant...');
+    try {
+        await updateDoc(doc(db, "tenants", tId), { isVerified: nextState });
+        await refreshAllAdminData();
+        showAlert('success', nextState ? 'Tenant Activated' : 'Tenant Deactivated', 'Status update ho gaya.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminResetTenantPass = async (email) => {
+    if (!email) return showAlert('error', 'Missing Email', 'Tenant email nahi mila.');
+    showLoader('Sending reset link...');
+    try {
+        await sendPasswordResetEmail(auth, email);
+        hideLoader();
+        showAlert('success', 'Reset Link Sent', `${email} par password reset link bhej diya gaya.`);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.adminDeleteTenant = async (tId, name) => {
+    if (!confirm(`Tenant "${name}" ko delete karein?`)) return;
+    showLoader('Deleting Tenant...');
+    try {
+        await deleteDoc(doc(db, "tenants", tId));
+        await refreshAllAdminData();
+        showAlert('success', 'Deleted', 'Tenant record remove ho gaya.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+/* ================= 5. PROPERTIES & ROOMS ================= */
+window.renderPropertiesList = () => {
+    const q = (document.getElementById('propSearchInput')?.value || '').toLowerCase().trim();
+    const list = document.getElementById('propertiesList');
+    const filtered = allHouses.filter(h => {
+        const owner = allOwners.find(o => o.id === h.ownerId) || {};
+        if (!q) return true;
+        const hay = `${h.houseName || ''} ${h.address || ''} ${h.city || ''} ${h.pincode || ''} ${owner.ownerName || ''}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No properties found.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(h => {
+        const owner = allOwners.find(o => o.id === h.ownerId) || {};
+        const hRooms = allRooms.filter(r => r.houseId === h.id && !r.isDeleted);
+        const occ = hRooms.filter(r => r.occupancyStatus === 'Occupied').length;
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex justify-between items-start gap-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h4 class="font-black text-slate-800 text-base">${h.houseName || 'Property'}</h4>
+                        ${h.isDeleted ? '<span class="bg-red-100 text-red-700 text-[10px] font-black px-2 py-0.5 rounded">TRASHED</span>' : ''}
+                        <span class="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded">${h.pincode || 'NO PIN'}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${h.address || ''} • Owner: <strong>${owner.ownerName || 'Unknown'}</strong></p>
+                </div>
+                <span class="text-xs font-black bg-slate-100 px-3 py-1 rounded-xl text-slate-700 shrink-0">${occ}/${hRooms.length} Occupied</span>
+            </div>
+            <div class="flex gap-2 overflow-x-auto scrollbar-hide pt-1">
+                ${hRooms.map(r => `<div class="px-3 py-1.5 rounded-xl border text-xs shrink-0 ${r.occupancyStatus === 'Occupied' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                    <strong>Room ${r.roomNumber}</strong> • ₹${r.rentAmount || 0} (${r.occupancyStatus})
+                </div>`).join('') || '<span class="text-xs text-slate-400 italic">No rooms added</span>'}
+            </div>
+        </div>`;
+    }).join('');
+};
+
+/* ================= 6. MASTER PAYMENT HISTORY ================= */
+window.setTxFilter = (f, btn) => {
+    txFilter = f;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderMasterHistory();
+};
+
+window.renderMasterHistory = () => {
+    const q = (document.getElementById('txSearchInput')?.value || '').toLowerCase().trim();
+    const list = document.getElementById('masterHistoryList');
+    const filtered = allTransactions.filter(t => {
+        if (txFilter !== 'all' && !(t.type || '').toLowerCase().includes(txFilter.toLowerCase())) return false;
+        if (!q) return true;
+        const owner = allOwners.find(o => o.id === t.ownerId) || {};
+        const hay = `${t.type || ''} ${t.houseName || ''} ${t.roomName || ''} ${t.tenantName || ''} ${owner.ownerName || ''} ${t.mode || ''}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No matching transactions.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+        const owner = allOwners.find(o => o.id === t.ownerId) || {};
+        const dStr = t.date ? new Date(t.date).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const isRefund = (t.type || '').includes('Refund');
+        return `<div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex justify-between items-center gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-black text-slate-800 text-sm">${t.type || 'Transaction'}</span>
+                    <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${t.mode || 'N/A'}</span>
+                    ${t.status === 'Deleted' ? '<span class="text-[10px] font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded">DELETED</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 truncate mt-0.5">Owner: <strong>${owner.ownerName || 'N/A'}</strong> • ${t.houseName || ''} (${t.roomName || ''}) • ${t.tenantName || ''}</p>
+                <p class="text-[11px] text-slate-400">${dStr}${t.note ? ' • ' + t.note : ''}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="font-black text-base ${isRefund ? 'text-red-600' : 'text-emerald-600'}">${isRefund ? '-' : ''}₹${Number(t.amount || 0).toLocaleString('en-IN')}</span>
+                <button onclick="adminDeleteTx('${t.id}')" class="w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xs"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+};
+
+window.adminDeleteTx = async (txId) => {
+    if (!confirm('Is transaction record ko permanent delete karein?')) return;
+    showLoader('Deleting record...');
+    try {
+        await deleteDoc(doc(db, "transactions", txId));
+        await refreshAllAdminData();
+        showAlert('success', 'Deleted', 'Transaction entry remove ho gayi.');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+</script>
+</body>
+</html>
