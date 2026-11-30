@@ -118,8 +118,11 @@
                 <span id="sidebarPendingBadge" class="hidden ml-auto bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
             </div>
             <div class="sidebar-link" data-tab="Owners" onclick="switchAdminTab('Owners')"><i class="fas fa-user-tie"></i> Room Owners</div>
-            <div class="sidebar-link" data-tab="Tenants" onclick="switchAdminTab('Tenants')"><i class="fas fa-users"></i> Tenants</div>
-            <div class="sidebar-link" data-tab="Properties" onclick="switchAdminTab('Properties')"><i class="fas fa-building"></i> Properties & Rooms</div>
+            <div class="sidebar-link" data-tab="Tenants" onclick="switchAdminTab('Tenants')"><i class="fas fa-users"></i> Renters / Tenants</div>
+            <div class="sidebar-link" data-tab="Properties" onclick="switchAdminTab('Properties')">
+                <i class="fas fa-building"></i> Khali & Properties
+                <span id="sidebarKhaliBadge" class="ml-auto bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+            </div>
             <div class="sidebar-link" data-tab="History" onclick="switchAdminTab('History')"><i class="fas fa-receipt"></i> Payment History</div>
             <div class="sidebar-link" data-tab="Security" onclick="switchAdminTab('Security')"><i class="fas fa-shield-halved"></i> Admin Security</div>
         </nav>
@@ -166,39 +169,34 @@
 
                 <!-- KPI Grid -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600 cursor-pointer" onclick="switchAdminTab('Owners')">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600 cursor-pointer hover:shadow-md transition" onclick="switchAdminTab('Owners')">
                         <p class="text-[10px] font-bold text-slate-400 uppercase">Room Owners</p>
                         <h3 id="kpiTotalOwners" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
                         <p id="kpiOwnersSub" class="text-[11px] font-semibold text-blue-600 mt-1">0 Pro • 0 Active</p>
                     </div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600 cursor-pointer" onclick="switchAdminTab('Tenants')">
-                        <p class="text-[10px] font-bold text-slate-400 uppercase">Registered Tenants</p>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600 cursor-pointer hover:shadow-md transition" onclick="switchAdminTab('Tenants')">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Renters / Tenants</p>
                         <h3 id="kpiTotalTenants" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
-                        <p id="kpiTenantsSub" class="text-[11px] font-semibold text-indigo-600 mt-1">0 Linked Rooms</p>
+                        <p id="kpiTenantsSub" class="text-[11px] font-semibold text-indigo-600 mt-1">0 Connected Rooms</p>
                     </div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-600 cursor-pointer" onclick="switchAdminTab('Properties')">
-                        <p class="text-[10px] font-bold text-slate-400 uppercase">Houses & Rooms</p>
-                        <h3 id="kpiTotalRooms" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
-                        <p id="kpiRoomsSub" class="text-[11px] font-semibold text-emerald-600 mt-1">0 Houses • 0 Vacant</p>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-600 cursor-pointer hover:shadow-md transition" onclick="openKhaliRoomsDirect()">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Khali (Available) Rooms</p>
+                        <h3 id="kpiVacantRooms" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</h3>
+                        <p id="kpiRoomsSub" class="text-[11px] font-semibold text-slate-600 mt-1">0 Total Rooms • 0 Houses</p>
                     </div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500 cursor-pointer" onclick="switchAdminTab('Owners')">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500 cursor-pointer hover:shadow-md transition" onclick="switchAdminTab('Owners')">
                         <p class="text-[10px] font-bold text-slate-400 uppercase">Owners Wallet Pool</p>
                         <h3 id="kpiTotalWallet" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">₹0</h3>
                         <p class="text-[11px] font-semibold text-slate-500 mt-1">Total user wallet balance</p>
                     </div>
                 </div>
 
-                <!-- Revenue & Volume Row -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <!-- Subscription Revenue & Deactivated Accounts (Rent & Deposit Volume Removed) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
                         <p class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Subscription Revenue</p>
                         <h3 id="kpiSubRevenue" class="text-2xl font-black mt-1">₹0</h3>
                         <p class="text-[11px] text-slate-400 mt-1">Approved plan upgrades</p>
-                    </div>
-                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
-                        <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Rent & Deposit Volume</p>
-                        <h3 id="kpiRentVolume" class="text-2xl font-black mt-1">₹0</h3>
-                        <p class="text-[11px] text-slate-400 mt-1">Recorded across platform</p>
                     </div>
                     <div class="bg-slate-900 text-white p-5 rounded-2xl shadow">
                         <p class="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Deactivated Accounts</p>
@@ -238,10 +236,10 @@
             <div id="tabOwners" class="hidden space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Room Owners Management</h2>
-                        <p class="text-xs text-slate-500">Manage Pro plans, wallet balance, activate/deactivate, reset password & delete</p>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Room Owners Directory & Control</h2>
+                        <p class="text-xs text-slate-500">Name, Contact, Email, City, State, Total Houses & Rooms + Wallet & Plan controls</p>
                     </div>
-                    <input type="text" id="ownerSearchInput" oninput="renderOwnersList()" placeholder="Search name, email, mobile, city..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                    <input type="text" id="ownerSearchInput" oninput="renderOwnersList()" placeholder="Search name, mobile, email, city, state..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
                 </div>
                 <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
                     <button class="chip active" onclick="setOwnerFilter('all', this)">All Owners</button>
@@ -252,33 +250,57 @@
                 <div id="ownersList" class="space-y-3"></div>
             </div>
 
-            <!-- 4. TENANTS TAB -->
+            <!-- 4. RENTERS / TENANTS TAB -->
             <div id="tabTenants" class="hidden space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Tenants Management</h2>
-                        <p class="text-xs text-slate-500">View linked rooms, activate/deactivate tenant access, reset password & delete</p>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Renters / Tenants List</h2>
+                        <p class="text-xs text-slate-500">Connected Room details, Contact Number, Name, Email, City & State</p>
                     </div>
-                    <input type="text" id="tenantSearchInput" oninput="renderTenantsList()" placeholder="Search tenant name, email, mobile..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                    <input type="text" id="tenantSearchInput" oninput="renderTenantsList()" placeholder="Search name, contact, email, city, room..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
                 </div>
                 <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-                    <button class="chip active" onclick="setTenantFilter('all', this)">All Tenants</button>
-                    <button class="chip" onclick="setTenantFilter('linked', this)">🔗 Linked Room</button>
-                    <button class="chip" onclick="setTenantFilter('unlinked', this)">Unlinked</button>
+                    <button class="chip active" onclick="setTenantFilter('all', this)">All Renters</button>
+                    <button class="chip" onclick="setTenantFilter('linked', this)">🔗 Connected Room</button>
+                    <button class="chip" onclick="setTenantFilter('unlinked', this)">Unconnected</button>
                     <button class="chip" onclick="setTenantFilter('deactivated', this)">🚫 Deactivated</button>
                 </div>
                 <div id="tenantsList" class="space-y-3"></div>
             </div>
 
-            <!-- 5. PROPERTIES & ROOMS TAB -->
+            <!-- 5. PROPERTIES & KHALI (AVAILABLE) ROOMS TAB -->
             <div id="tabProperties" class="hidden space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">All Properties & Rooms</h2>
-                        <p class="text-xs text-slate-500">Live status of every house & room across all owners</p>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Khali (Available) Rooms & Properties</h2>
+                        <p class="text-xs text-slate-500">Available rooms count, Pincode, Rent details & Owner contact info</p>
                     </div>
-                    <input type="text" id="propSearchInput" oninput="renderPropertiesList()" placeholder="Search house, owner, pincode, city..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
+                    <input type="text" id="propSearchInput" oninput="renderPropertiesList()" placeholder="Search pincode, city, house, room, owner..." class="bg-white border border-slate-300 px-4 py-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-72">
                 </div>
+
+                <!-- Summary Counter Strip -->
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                    <div class="bg-emerald-600 text-white p-3.5 sm:p-4 rounded-2xl shadow-sm">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-emerald-100">Khali (Available)</p>
+                        <p id="propSummaryKhali" class="text-2xl sm:text-3xl font-black mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 p-3.5 sm:p-4 rounded-2xl shadow-sm">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Occupied Rooms</p>
+                        <p id="propSummaryOccupied" class="text-2xl sm:text-3xl font-black text-slate-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 p-3.5 sm:p-4 rounded-2xl shadow-sm">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Houses</p>
+                        <p id="propSummaryHouses" class="text-2xl sm:text-3xl font-black text-blue-600 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <!-- Filter Chips -->
+                <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+                    <button id="propChipKhali" class="chip active" onclick="setPropFilter('khali', this)">🟢 Khali Rooms Only</button>
+                    <button id="propChipAll" class="chip" onclick="setPropFilter('all', this)">🏠 All Houses & Rooms</button>
+                    <button id="propChipOccupied" class="chip" onclick="setPropFilter('occupied', this)">🔴 Occupied Rooms</button>
+                </div>
+
                 <div id="propertiesList" class="space-y-3"></div>
             </div>
 
@@ -337,8 +359,8 @@
                 <span id="mobPendingDot" class="hidden absolute top-2 right-5 w-2.5 h-2.5 bg-red-500 rounded-full"></span>
             </button>
             <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Owners')"><i class="fas fa-user-tie text-lg mb-0.5"></i>Owners</button>
-            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Tenants')"><i class="fas fa-users text-lg mb-0.5"></i>Tenants</button>
-            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('History')"><i class="fas fa-receipt text-lg mb-0.5"></i>Ledger</button>
+            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Tenants')"><i class="fas fa-users text-lg mb-0.5"></i>Renters</button>
+            <button class="nav-btn flex flex-col items-center justify-center w-full h-full text-[10px] font-bold" onclick="switchAdminTab('Properties')"><i class="fas fa-door-open text-lg mb-0.5"></i>Khali</button>
         </nav>
     </div>
 </div>
@@ -347,13 +369,17 @@
 <div id="ownerControlModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
     <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-lg modal-content shadow-2xl border-t-4 border-blue-600">
         <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
-            <div>
+            <div class="min-w-0 pr-2">
                 <span id="ocStatusPill" class="text-[10px] font-black px-2 py-0.5 rounded uppercase">ACTIVE</span>
-                <h3 id="ocOwnerName" class="text-xl font-black text-slate-800 mt-1">Owner Name</h3>
-                <p id="ocOwnerMeta" class="text-xs text-slate-500 font-medium">—</p>
+                <h3 id="ocOwnerName" class="text-xl font-black text-slate-800 mt-1 truncate">Owner Name</h3>
+                <p id="ocOwnerMeta" class="text-xs text-slate-500 font-medium break-all">—</p>
+                <p id="ocOwnerLocation" class="text-xs text-blue-700 font-bold mt-1">—</p>
             </div>
-            <button onclick="closeModal('ownerControlModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            <button onclick="closeModal('ownerControlModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center shrink-0"><i class="fas fa-times"></i></button>
         </div>
+
+        <!-- Owner Houses & Rooms Stats Box -->
+        <div id="ocPropertyStats" class="grid grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-4 text-center"></div>
 
         <!-- Wallet Balance Control -->
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4">
@@ -474,6 +500,7 @@ let allTransactions = [];
 
 let ownerFilter = 'all';
 let tenantFilter = 'all';
+let propFilter = 'khali';
 let approvalFilter = 'Pending';
 let txFilter = 'all';
 let selectedOwnerObj = null;
@@ -531,10 +558,16 @@ window.switchAdminTab = (tabName) => {
     document.querySelectorAll('.sidebar-link').forEach(el => {
         el.classList.toggle('active', el.dataset.tab === tabName);
     });
-    const mobTabs = ['Overview', 'Approvals', 'Owners', 'Tenants', 'History'];
+    const mobTabs = ['Overview', 'Approvals', 'Owners', 'Tenants', 'Properties'];
     document.querySelectorAll('.nav-btn').forEach((btn, i) => {
         btn.classList.toggle('active', mobTabs[i] === tabName);
     });
+};
+
+window.openKhaliRoomsDirect = () => {
+    switchAdminTab('Properties');
+    const khaliBtn = document.getElementById('propChipKhali');
+    if (khaliBtn) setPropFilter('khali', khaliBtn);
 };
 
 /* ================= AUTH & ROLE GUARD ================= */
@@ -704,7 +737,18 @@ window.refreshAllAdminData = async () => {
             allHouses.push(hd);
             const rSnap = await getDocs(collection(db, "houses", hDoc.id, "rooms"));
             rSnap.forEach(rDoc => {
-                allRooms.push({ id: rDoc.id, houseId: hDoc.id, houseName: hd.houseName, ownerId: hd.ownerId, ...rDoc.data() });
+                allRooms.push({
+                    id: rDoc.id,
+                    houseId: hDoc.id,
+                    houseName: hd.houseName || 'Property',
+                    houseAddress: hd.address || '',
+                    houseCity: hd.city || '',
+                    houseState: hd.state || '',
+                    housePincode: (hd.pincode || '').toString(),
+                    houseDeleted: Boolean(hd.isDeleted),
+                    ownerId: hd.ownerId || '',
+                    ...rDoc.data()
+                });
             });
         }
 
@@ -749,31 +793,32 @@ function updateOverviewKPIs() {
     const linkedTenants = allTenants.filter(t => (t.linkedRooms || []).length > 0).length;
 
     const liveHouses = allHouses.filter(h => !h.isDeleted);
-    const liveRooms = allRooms.filter(r => !r.isDeleted);
+    const liveRooms = allRooms.filter(r => !r.isDeleted && !r.houseDeleted);
     const vacantRooms = liveRooms.filter(r => r.occupancyStatus === 'Vacant').length;
 
     const pendingReqs = allUpgradeRequests.filter(r => (r.status || '').toLowerCase().includes('pending'));
     const blockedCount = allOwners.filter(o => !isAccountActive(o)).length + allTenants.filter(t => !isAccountActive(t)).length;
 
-    let subRev = 0, rentVol = 0;
+    let subRev = 0;
     allTransactions.forEach(tx => {
         if (tx.status === 'Deleted') return;
         const amt = Number(tx.amount) || 0;
         if ((tx.type || '').includes('Subscription') || (tx.type || '').includes('Wallet')) subRev += amt;
-        else if ((tx.type || '').includes('Rent') || (tx.type || '').includes('Deposit Received')) rentVol += amt;
     });
 
     document.getElementById('kpiTotalOwners').innerText = allOwners.length;
     document.getElementById('kpiOwnersSub').innerText = `${proOwners} Pro • ${activeOwners} Active`;
     document.getElementById('kpiTotalTenants').innerText = allTenants.length;
-    document.getElementById('kpiTenantsSub').innerText = `${linkedTenants} Linked • ${activeTenants} Active`;
-    document.getElementById('kpiTotalRooms').innerText = liveRooms.length;
-    document.getElementById('kpiRoomsSub').innerText = `${liveHouses.length} Houses • ${vacantRooms} Vacant`;
+    document.getElementById('kpiTenantsSub').innerText = `${linkedTenants} Connected • ${activeTenants} Active`;
+    document.getElementById('kpiVacantRooms').innerText = vacantRooms;
+    document.getElementById('kpiRoomsSub').innerText = `${liveRooms.length} Total Rooms • ${liveHouses.length} Houses`;
     document.getElementById('kpiTotalWallet').innerText = '₹' + totalWallet.toLocaleString('en-IN');
 
     document.getElementById('kpiSubRevenue').innerText = '₹' + subRev.toLocaleString('en-IN');
-    document.getElementById('kpiRentVolume').innerText = '₹' + rentVol.toLocaleString('en-IN');
     document.getElementById('kpiBlockedUsers').innerText = blockedCount;
+
+    const khaliBadge = document.getElementById('sidebarKhaliBadge');
+    if (khaliBadge) khaliBadge.innerText = vacantRooms;
 
     const banner = document.getElementById('overviewApprovalBanner');
     const sbBadge = document.getElementById('sidebarPendingBadge');
@@ -941,7 +986,7 @@ window.confirmRejectPlanRequest = async () => {
     }
 };
 
-/* ================= 3. ROOM OWNERS MANAGEMENT ================= */
+/* ================= 3. ROOM OWNERS MANAGEMENT (FULL DETAILS) ================= */
 window.setOwnerFilter = (f, btn) => {
     ownerFilter = f;
     btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -959,7 +1004,7 @@ window.renderOwnersList = () => {
         if (ownerFilter === 'free' && pro) return false;
         if (ownerFilter === 'deactivated' && active) return false;
         if (!q) return true;
-        const hay = `${o.ownerName || ''} ${o.emailId || ''} ${o.mobileNumber || ''} ${o.city || ''} ${o.id}`.toLowerCase();
+        const hay = `${o.ownerName || ''} ${o.emailId || ''} ${o.mobileNumber || ''} ${o.city || ''} ${o.state || ''} ${o.pincode || ''} ${o.id}`.toLowerCase();
         return hay.includes(q);
     });
 
@@ -971,26 +1016,69 @@ window.renderOwnersList = () => {
     list.innerHTML = filtered.map(o => {
         const active = isAccountActive(o);
         const pro = isOwnerProActive(o);
-        const ownerHouses = allHouses.filter(h => h.ownerId === o.id && !h.isDeleted).length;
-        const ownerRooms = allRooms.filter(r => r.ownerId === o.id && !r.isDeleted).length;
+        const ownerHouses = allHouses.filter(h => h.ownerId === o.id && !h.isDeleted);
+        const ownerRooms = allRooms.filter(r => r.ownerId === o.id && !r.isDeleted && !r.houseDeleted);
+        const khaliRooms = ownerRooms.filter(r => r.occupancyStatus === 'Vacant').length;
+        const occRooms = ownerRooms.filter(r => r.occupancyStatus === 'Occupied').length;
         const expStr = o.planExpiry ? new Date(o.planExpiry).toLocaleDateString('en-GB') : '—';
+        const cityState = [o.city, o.state].filter(Boolean).join(', ') || 'Location Not Set';
+        const mob = o.mobileNumber || '';
 
-        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-            <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${pro ? 'bg-blue-600 text-white' : 'bg-amber-100 text-amber-800'}">${pro ? '👑 PRO (' + expStr + ')' : 'FREE'}</span>
-                    <h4 class="font-black text-slate-800 text-base truncate">${o.ownerName || 'Unnamed Owner'}</h4>
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-start gap-3">
+                <div class="space-y-1.5 min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${pro ? 'bg-blue-600 text-white' : 'bg-amber-100 text-amber-800'}">${pro ? '👑 PRO (' + expStr + ')' : 'FREE'}</span>
+                        <h4 class="font-black text-slate-800 text-base sm:text-lg truncate">${o.ownerName || 'Unnamed Owner'}</h4>
+                    </div>
+
+                    <!-- Full Contact, Email, City, State Details -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 pt-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <i class="fas fa-phone-alt text-blue-500 w-4"></i>
+                            <span class="font-bold text-slate-800">${mob || 'No Mobile'}</span>
+                            ${mob ? `<a href="tel:${mob}" class="ml-1 bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-black border border-blue-200 hover:bg-blue-600 hover:text-white transition">Call</a>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 truncate">
+                            <i class="fas fa-envelope text-indigo-500 w-4"></i>
+                            <span class="font-medium truncate">${o.emailId || 'No Email'}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fas fa-location-dot text-red-500 w-4"></i>
+                            <span class="font-bold text-slate-700">${cityState}${o.pincode ? ' (' + o.pincode + ')' : ''}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fas fa-wallet text-emerald-600 w-4"></i>
+                            <span class="font-black text-emerald-700">Wallet: ₹${Number(o.walletBalance || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                    </div>
                 </div>
-                <p class="text-xs text-slate-500 font-medium truncate">${o.emailId || ''} • 📱 ${o.mobileNumber || 'N/A'} • ${o.city || ''} ${o.pincode || ''}</p>
-                <div class="flex items-center gap-3 text-xs font-bold pt-0.5">
-                    <span class="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">Wallet: ₹${Number(o.walletBalance || 0).toLocaleString('en-IN')}</span>
-                    <span class="text-slate-600">${ownerHouses} Houses • ${ownerRooms} Rooms</span>
+
+                <button onclick="openOwnerControlModal('${o.id}')" class="bg-slate-900 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shrink-0 self-start">
+                    <i class="fas fa-sliders mr-1.5"></i> Manage Control
+                </button>
+            </div>
+
+            <!-- Houses & Rooms Breakdown Bar -->
+            <div class="grid grid-cols-4 gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-center text-xs">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Houses</p>
+                    <p class="font-black text-slate-800 text-sm">${ownerHouses.length}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Total Rooms</p>
+                    <p class="font-black text-blue-700 text-sm">${ownerRooms.length}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-emerald-600 uppercase">Khali Rooms</p>
+                    <p class="font-black text-emerald-600 text-sm">${khaliRooms}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-rose-500 uppercase">Occupied</p>
+                    <p class="font-black text-rose-600 text-sm">${occRooms}</p>
                 </div>
             </div>
-            <button onclick="openOwnerControlModal('${o.id}')" class="bg-slate-900 hover:bg-blue-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shrink-0">
-                <i class="fas fa-sliders mr-1.5"></i> Manage Control
-            </button>
         </div>`;
     }).join('');
 };
@@ -1002,12 +1090,26 @@ window.openOwnerControlModal = (ownerId) => {
     const active = isAccountActive(o);
     const pro = isOwnerProActive(o);
 
+    const ownerHouses = allHouses.filter(h => h.ownerId === o.id && !h.isDeleted).length;
+    const ownerRooms = allRooms.filter(r => r.ownerId === o.id && !r.isDeleted && !r.houseDeleted);
+    const khaliCount = ownerRooms.filter(r => r.occupancyStatus === 'Vacant').length;
+    const occCount = ownerRooms.filter(r => r.occupancyStatus === 'Occupied').length;
+
     const pill = document.getElementById('ocStatusPill');
     pill.innerText = active ? 'ACTIVE ACCOUNT' : 'DEACTIVATED / BLOCKED';
     pill.className = `text-[10px] font-black px-2.5 py-0.5 rounded uppercase ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
 
     document.getElementById('ocOwnerName').innerText = o.ownerName || 'Owner';
-    document.getElementById('ocOwnerMeta').innerText = `${o.emailId || ''} • ${o.mobileNumber || ''}`;
+    document.getElementById('ocOwnerMeta').innerText = `📧 ${o.emailId || 'N/A'} • 📱 ${o.mobileNumber || 'N/A'}`;
+    document.getElementById('ocOwnerLocation').innerText = `📍 ${[o.area, o.city, o.state, o.pincode].filter(Boolean).join(', ') || 'City / State not updated'}`;
+
+    document.getElementById('ocPropertyStats').innerHTML = `
+        <div><p class="text-[9px] font-bold text-slate-400 uppercase">Houses</p><p class="font-black text-slate-800 text-sm">${ownerHouses}</p></div>
+        <div><p class="text-[9px] font-bold text-slate-400 uppercase">Total Rooms</p><p class="font-black text-blue-700 text-sm">${ownerRooms.length}</p></div>
+        <div><p class="text-[9px] font-bold text-emerald-600 uppercase">Khali</p><p class="font-black text-emerald-600 text-sm">${khaliCount}</p></div>
+        <div><p class="text-[9px] font-bold text-rose-500 uppercase">Occupied</p><p class="font-black text-rose-600 text-sm">${occCount}</p></div>
+    `;
+
     document.getElementById('ocCurrentWallet').innerText = '₹' + Number(o.walletBalance || 0).toLocaleString('en-IN');
     document.getElementById('ocWalletInput').value = '';
     document.getElementById('ocCustomDays').value = '';
@@ -1190,7 +1292,7 @@ window.adminDeleteOwnerAccount = async () => {
     }
 };
 
-/* ================= 4. TENANTS MANAGEMENT ================= */
+/* ================= 4. RENTERS / TENANTS LIST (WITH CONNECTED ROOM & CONTACT) ================= */
 window.setTenantFilter = (f, btn) => {
     tenantFilter = f;
     btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -1198,48 +1300,127 @@ window.setTenantFilter = (f, btn) => {
     renderTenantsList();
 };
 
+function getConnectedRoomsForTenant(t) {
+    const matched = [];
+    const seenIds = new Set();
+    const paths = Array.isArray(t.linkedRooms) ? t.linkedRooms : [];
+
+    paths.forEach(p => {
+        const parts = String(p).split('/rooms/');
+        if (parts.length === 2) {
+            const hId = parts[0].replace('houses/', '');
+            const rId = parts[1];
+            const rm = allRooms.find(r => r.houseId === hId && r.id === rId && !r.isDeleted);
+            if (rm && !seenIds.has(rm.id)) {
+                seenIds.add(rm.id);
+                matched.push(rm);
+            }
+        }
+    });
+
+    // Also check rooms assigned to this tenant's email or mobile
+    const tEmail = (t.email || '').toLowerCase().trim();
+    const tMob = (t.mobile || t.mobileNumber || '').trim();
+    allRooms.forEach(rm => {
+        if (rm.isDeleted || rm.houseDeleted || seenIds.has(rm.id)) return;
+        const rEmail = (rm.accessEmail || rm.tenantEmail || '').toLowerCase().trim();
+        const rMob = (rm.tenantMobile || '').trim();
+        if ((tEmail && rEmail && tEmail === rEmail) || (tMob && rMob && tMob === rMob)) {
+            seenIds.add(rm.id);
+            matched.push(rm);
+        }
+    });
+
+    return matched;
+}
+
 window.renderTenantsList = () => {
     const q = (document.getElementById('tenantSearchInput')?.value || '').toLowerCase().trim();
     const list = document.getElementById('tenantsList');
     const filtered = allTenants.filter(t => {
         const active = isAccountActive(t);
-        const linkedCount = (t.linkedRooms || []).length;
-        if (tenantFilter === 'linked' && linkedCount === 0) return false;
-        if (tenantFilter === 'unlinked' && linkedCount > 0) return false;
+        const connectedRooms = getConnectedRoomsForTenant(t);
+        if (tenantFilter === 'linked' && connectedRooms.length === 0) return false;
+        if (tenantFilter === 'unlinked' && connectedRooms.length > 0) return false;
         if (tenantFilter === 'deactivated' && active) return false;
         if (!q) return true;
-        const hay = `${t.fullName || ''} ${t.email || ''} ${t.mobile || ''} ${t.city || ''} ${t.state || ''}`.toLowerCase();
+        const roomSearchStr = connectedRooms.map(r => `${r.houseName} ${r.roomNumber} ${r.tenantUniqueId || ''}`).join(' ');
+        const hay = `${t.fullName || ''} ${t.email || ''} ${t.mobile || t.mobileNumber || ''} ${t.city || ''} ${t.state || ''} ${roomSearchStr}`.toLowerCase();
         return hay.includes(q);
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No tenants found.</div>';
+        list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No renters / tenants found.</div>';
         return;
     }
 
     list.innerHTML = filtered.map(t => {
         const active = isAccountActive(t);
-        const linkedCount = (t.linkedRooms || []).length;
-        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-            <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${linkedCount} Linked Room(s)</span>
-                    <h4 class="font-black text-slate-800 text-base truncate">${t.fullName || 'Tenant'}</h4>
+        const connectedRooms = getConnectedRoomsForTenant(t);
+        const mob = t.mobile || t.mobileNumber || '';
+        const cityState = [t.city, t.state].filter(Boolean).join(', ') || 'City Not Set';
+
+        const connectedHtml = connectedRooms.length > 0
+            ? `<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-1.5">
+                <p class="text-[10px] font-black text-blue-800 uppercase tracking-wider"><i class="fas fa-link mr-1"></i> Connected Room Details</p>
+                ${connectedRooms.map(rm => {
+                    const owner = allOwners.find(o => o.id === rm.ownerId) || {};
+                    return `<div class="bg-white rounded-lg p-2 border border-blue-100 flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <div>
+                            <span class="font-black text-slate-800">${rm.houseName} — Room ${rm.roomNumber}</span>
+                            ${rm.tenantUniqueId ? `<span class="ml-1.5 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">${rm.tenantUniqueId}</span>` : ''}
+                            <p class="text-[11px] text-slate-500">Owner: <strong>${owner.ownerName || 'N/A'}</strong> (${owner.mobileNumber || 'N/A'}) • Pincode: ${rm.housePincode || 'N/A'}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-black text-blue-700">₹${rm.rentAmount || 0}/mo</span>
+                            <span class="block text-[10px] font-bold ${rm.paymentStatus === 'Paid' ? 'text-emerald-600' : 'text-red-500'}">${rm.paymentStatus || 'Pending'}</span>
+                        </div>
+                    </div>`;
+                }).join('')}
+               </div>`
+            : `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-2 text-center text-[11px] text-slate-400 font-semibold">Abhi kisi room se connected nahi hai</div>`;
+
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border ${active ? 'border-slate-200' : 'border-red-300 bg-red-50/30'} shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-start gap-3">
+                <div class="space-y-1.5 min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${active ? 'ACTIVE' : 'DEACTIVATED'}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${connectedRooms.length} Connected Room(s)</span>
+                        <h4 class="font-black text-slate-800 text-base truncate">${t.fullName || 'Tenant'}</h4>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-slate-600">
+                        <div class="flex items-center gap-1.5">
+                            <i class="fas fa-phone-alt text-emerald-600 w-4"></i>
+                            <span class="font-bold text-slate-800">${mob || 'No Mobile'}</span>
+                            ${mob ? `<a href="tel:${mob}" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-black">Call</a>
+                                     <a href="https://wa.me/91${mob.replace(/\D/g,'').slice(-10)}" target="_blank" class="bg-green-500 text-white px-2 py-0.5 rounded text-[10px] font-black"><i class="fab fa-whatsapp"></i></a>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 truncate">
+                            <i class="fas fa-envelope text-blue-500 w-4"></i>
+                            <span class="font-medium truncate">${t.email || 'No Email'}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fas fa-city text-indigo-500 w-4"></i>
+                            <span class="font-bold text-slate-700">${cityState}</span>
+                        </div>
+                    </div>
                 </div>
-                <p class="text-xs text-slate-500 font-medium truncate">${t.email || ''} • 📱 ${t.mobile || 'N/A'} • ${t.city || ''}, ${t.state || ''}</p>
+
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <button onclick="adminToggleTenantStatus('${t.id}', ${!active})" class="${active ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'} font-bold px-3 py-2 rounded-xl text-xs">
+                        ${active ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button onclick="adminResetTenantPass('${t.email || ''}')" class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-3 py-2 rounded-xl text-xs">
+                        Reset Pass
+                    </button>
+                    <button onclick="adminDeleteTenant('${t.id}', '${(t.fullName || 'Tenant').replace(/'/g, '')}')" class="bg-red-50 text-red-600 border border-red-200 font-bold px-3 py-2 rounded-xl text-xs hover:bg-red-600 hover:text-white transition">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
             </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
-                <button onclick="adminToggleTenantStatus('${t.id}', ${!active})" class="${active ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'} font-bold px-3 py-2 rounded-xl text-xs">
-                    ${active ? 'Deactivate' : 'Activate'}
-                </button>
-                <button onclick="adminResetTenantPass('${t.email || ''}')" class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-3 py-2 rounded-xl text-xs">
-                    Reset Pass
-                </button>
-                <button onclick="adminDeleteTenant('${t.id}', '${(t.fullName || 'Tenant').replace(/'/g, '')}')" class="bg-red-50 text-red-600 border border-red-200 font-bold px-3 py-2 rounded-xl text-xs hover:bg-red-600 hover:text-white transition">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
-            </div>
+
+            ${connectedHtml}
         </div>`;
     }).join('');
 };
@@ -1282,14 +1463,119 @@ window.adminDeleteTenant = async (tId, name) => {
     }
 };
 
-/* ================= 5. PROPERTIES & ROOMS ================= */
+/* ================= 5. KHALI (AVAILABLE) ROOMS & PROPERTIES LISTING ================= */
+window.setPropFilter = (f, btn) => {
+    propFilter = f;
+    btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderPropertiesList();
+};
+
 window.renderPropertiesList = () => {
     const q = (document.getElementById('propSearchInput')?.value || '').toLowerCase().trim();
     const list = document.getElementById('propertiesList');
+
+    const liveHouses = allHouses.filter(h => !h.isDeleted);
+    const liveRooms = allRooms.filter(r => !r.isDeleted && !r.houseDeleted);
+    const khaliRoomsAll = liveRooms.filter(r => r.occupancyStatus === 'Vacant');
+    const occRoomsAll = liveRooms.filter(r => r.occupancyStatus === 'Occupied');
+
+    document.getElementById('propSummaryKhali').innerText = khaliRoomsAll.length;
+    document.getElementById('propSummaryOccupied').innerText = occRoomsAll.length;
+    document.getElementById('propSummaryHouses').innerText = liveHouses.length;
+
+    // 1. KHALI ROOMS ONLY LISTING (WITH FULL DETAILS, PINCODE & OWNER CONTACT)
+    if (propFilter === 'khali') {
+        const filteredKhali = khaliRoomsAll.filter(r => {
+            if (!q) return true;
+            const owner = allOwners.find(o => o.id === r.ownerId) || {};
+            const hay = `${r.houseName} ${r.houseAddress} ${r.houseCity} ${r.houseState} ${r.housePincode} ${r.roomNumber} ${r.configSize || ''} ${r.propertyType || ''} ${owner.ownerName || ''} ${owner.mobileNumber || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (filteredKhali.length === 0) {
+            list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No Khali (Available) rooms match your search.</div>';
+            return;
+        }
+
+        list.innerHTML = filteredKhali.map(r => {
+            const owner = allOwners.find(o => o.id === r.ownerId) || {};
+            const locStr = [r.houseCity, r.houseState].filter(Boolean).join(', ');
+            const ownerMob = owner.mobileNumber || '';
+            return `<div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm space-y-2.5">
+                <div class="flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">🟢 KHALI / AVAILABLE</span>
+                            <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black px-2 py-0.5 rounded font-mono"><i class="fas fa-map-pin text-red-500 mr-1"></i>PIN: ${r.housePincode || 'N/A'}</span>
+                            ${r.propertyType ? `<span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded">${r.propertyType}</span>` : ''}
+                            ${r.configSize ? `<span class="bg-purple-50 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded">${r.configSize}</span>` : ''}
+                        </div>
+                        <h4 class="font-black text-slate-800 text-base sm:text-lg mt-1">${r.houseName} — Room ${r.roomNumber}</h4>
+                        <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-location-dot text-red-400 mr-1"></i>${r.houseAddress || 'Address N/A'}${locStr ? ' • ' + locStr : ''}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-lg font-black text-emerald-700">₹${Number(r.rentAmount || 0).toLocaleString('en-IN')}<span class="text-[10px] text-slate-400 font-bold">/mo</span></p>
+                        <p class="text-[10px] font-bold text-slate-500">Water: ₹${r.waterBillFixed || 0}</p>
+                        ${r.onlineListingRent ? `<p class="text-[10px] font-bold text-blue-600">Online: ₹${r.onlineListingRent}</p>` : ''}
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div>
+                        <span class="text-slate-500">Owner:</span> <strong class="text-slate-800">${owner.ownerName || 'Unknown'}</strong>
+                        <span class="text-slate-400 mx-1">•</span>
+                        <span class="text-slate-600">${[owner.city, owner.state].filter(Boolean).join(', ') || locStr || 'N/A'}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-700">📱 ${ownerMob || 'N/A'}</span>
+                        ${ownerMob ? `<a href="tel:${ownerMob}" class="bg-blue-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black hover:bg-blue-700">Call Owner</a>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+        return;
+    }
+
+    // 2. OCCUPIED ROOMS ONLY
+    if (propFilter === 'occupied') {
+        const filteredOcc = occRoomsAll.filter(r => {
+            if (!q) return true;
+            const owner = allOwners.find(o => o.id === r.ownerId) || {};
+            const hay = `${r.houseName} ${r.houseAddress} ${r.houseCity} ${r.housePincode} ${r.roomNumber} ${r.tenantName || ''} ${owner.ownerName || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (filteredOcc.length === 0) {
+            list.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm font-bold">No occupied rooms match your search.</div>';
+            return;
+        }
+
+        list.innerHTML = filteredOcc.map(r => {
+            const owner = allOwners.find(o => o.id === r.ownerId) || {};
+            return `<div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-rose-500 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded">OCCUPIED</span>
+                        <span class="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded font-mono">PIN: ${r.housePincode || 'N/A'}</span>
+                        <h4 class="font-black text-slate-800 text-sm">${r.houseName} — Room ${r.roomNumber}</h4>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Tenant: <strong>${r.tenantName || 'N/A'}</strong> (${r.tenantMobile || 'N/A'}) • Owner: <strong>${owner.ownerName || 'N/A'}</strong></p>
+                </div>
+                <div class="text-right">
+                    <p class="font-black text-slate-800 text-sm">₹${r.rentAmount || 0}/mo</p>
+                    <span class="text-[10px] font-bold ${r.paymentStatus === 'Paid' ? 'text-emerald-600' : 'text-red-500'}">${r.paymentStatus || 'Pending'}</span>
+                </div>
+            </div>`;
+        }).join('');
+        return;
+    }
+
+    // 3. ALL HOUSES & ROOMS
     const filtered = allHouses.filter(h => {
         const owner = allOwners.find(o => o.id === h.ownerId) || {};
         if (!q) return true;
-        const hay = `${h.houseName || ''} ${h.address || ''} ${h.city || ''} ${h.pincode || ''} ${owner.ownerName || ''}`.toLowerCase();
+        const hay = `${h.houseName || ''} ${h.address || ''} ${h.city || ''} ${h.state || ''} ${h.pincode || ''} ${owner.ownerName || ''}`.toLowerCase();
         return hay.includes(q);
     });
 
@@ -1301,22 +1587,24 @@ window.renderPropertiesList = () => {
     list.innerHTML = filtered.map(h => {
         const owner = allOwners.find(o => o.id === h.ownerId) || {};
         const hRooms = allRooms.filter(r => r.houseId === h.id && !r.isDeleted);
+        const khali = hRooms.filter(r => r.occupancyStatus === 'Vacant').length;
         const occ = hRooms.filter(r => r.occupancyStatus === 'Occupied').length;
-        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+        return `<div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
             <div class="flex justify-between items-start gap-2">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h4 class="font-black text-slate-800 text-base">${h.houseName || 'Property'}</h4>
                         ${h.isDeleted ? '<span class="bg-red-100 text-red-700 text-[10px] font-black px-2 py-0.5 rounded">TRASHED</span>' : ''}
-                        <span class="bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded">${h.pincode || 'NO PIN'}</span>
+                        <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black px-2 py-0.5 rounded font-mono">PIN: ${h.pincode || 'NO PIN'}</span>
+                        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded">${khali} Khali</span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5">${h.address || ''} • Owner: <strong>${owner.ownerName || 'Unknown'}</strong></p>
+                    <p class="text-xs text-slate-500 mt-0.5">${h.address || ''} ${[h.city, h.state].filter(Boolean).join(', ')} • Owner: <strong>${owner.ownerName || 'Unknown'}</strong> (${owner.mobileNumber || 'N/A'})</p>
                 </div>
                 <span class="text-xs font-black bg-slate-100 px-3 py-1 rounded-xl text-slate-700 shrink-0">${occ}/${hRooms.length} Occupied</span>
             </div>
             <div class="flex gap-2 overflow-x-auto scrollbar-hide pt-1">
-                ${hRooms.map(r => `<div class="px-3 py-1.5 rounded-xl border text-xs shrink-0 ${r.occupancyStatus === 'Occupied' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'}">
-                    <strong>Room ${r.roomNumber}</strong> • ₹${r.rentAmount || 0} (${r.occupancyStatus})
+                ${hRooms.map(r => `<div class="px-3 py-1.5 rounded-xl border text-xs shrink-0 ${r.occupancyStatus === 'Occupied' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800 font-bold'}">
+                    <strong>Room ${r.roomNumber}</strong> • ₹${r.rentAmount || 0} (${r.occupancyStatus === 'Vacant' ? 'Khali' : 'Occupied'})
                 </div>`).join('') || '<span class="text-xs text-slate-400 italic">No rooms added</span>'}
             </div>
         </div>`;
