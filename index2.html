@@ -2593,6 +2593,47 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
 document.getElementById('profPincode').addEventListener('input', (e) => window.autoFillFromPincode(e.target.value, 'prof'));
 document.getElementById('obPincode').addEventListener('input', (e) => window.autoFillFromPincode(e.target.value, 'ob'));
 document.getElementById('loginPassword').addEventListener('keypress', (e) => { if(e.key === 'Enter') document.getElementById('loginBtn').click(); });
+
+// ===== AUTOMATIC ADMIN & EXPIRY ALERT LISTENER FOR ROOM OWNER =====
+import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+let ownerDocUnsub = null;
+const origOnAuth = auth._initializationPromise;
+
+setInterval(() => {
+    if (window.currentUserId && !ownerDocUnsub) {
+        ownerDocUnsub = onSnapshot(doc(db, "users", window.currentUserId), async (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+
+            // 1. Automatic Subscription Expiry Detection
+            if (d.planType === 'pro' && d.planExpiry && new Date(d.planExpiry) <= new Date()) {
+                window.currentUserPlan = 'free';
+                window.planExpiryDate = d.planExpiry;
+                try {
+                    await updateDoc(doc(db, "users", window.currentUserId), { planType: 'free' });
+                } catch (e) {}
+                await loadProfileData();
+                showAlert('error', 'Subscription Expired!', `Aapka Pro Plan ${new Date(d.planExpiry).toLocaleDateString('en-GB')} ko expire ho gaya hai. Unlimited rooms ke liye renew karein.`, () => window.openUpgradeModal());
+                return;
+            }
+
+            // 2. Automatic Admin Alert (Plan Approved / Wallet Amount Updated / Expiry Notice)
+            if (d.adminAlert && d.adminAlert.seen === false) {
+                const al = d.adminAlert;
+                try {
+                    await updateDoc(doc(db, "users", window.currentUserId), { "adminAlert.seen": true });
+                } catch (e) {}
+                await loadProfileData();
+                showAlert(al.type === 'error' ? 'error' : 'success', al.title || 'Admin Notification', al.message || '');
+            }
+        });
+    } else if (!window.currentUserId && ownerDocUnsub) {
+        ownerDocUnsub();
+        ownerDocUnsub = null;
+    }
+}, 1500);
+    
 </script>
 </body>
 </html>
