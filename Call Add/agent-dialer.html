@@ -37,7 +37,7 @@
 <!-- GLOBAL LOADER -->
 <div id="globalLoader" class="fixed inset-0 modal-overlay hidden flex flex-col justify-center items-center px-4" style="z-index: 99999;">
     <i class="fas fa-circle-notch fa-spin text-5xl text-orange-400 mb-3"></i>
-    <p id="loaderText" class="text-white font-bold tracking-widest uppercase text-xs">Verifying CRM Access...</p>
+    <p id="loaderText" class="text-white font-bold tracking-widest uppercase text-xs">Verifying Authenticated CRM Access...</p>
 </div>
 
 <!-- ================= 1. ACCESS LOCKED SCREEN (IF NOT LOGGED IN VIA CRM-2) ================= -->
@@ -46,7 +46,7 @@
         <div class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-4 text-3xl">
             <i class="fas fa-lock"></i>
         </div>
-        <span class="text-[10px] font-black uppercase tracking-widest bg-red-500/20 text-red-300 px-3 py-1 rounded-full">CRM Login Mandatory</span>
+        <span class="text-[10px] font-black uppercase tracking-widest bg-red-500/20 text-red-300 px-3 py-1 rounded-full">Authenticated CRM Login Mandatory</span>
         <h1 class="text-2xl font-black text-white mt-3">Call Dialer Locked</h1>
         <p id="lockReasonText" class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
             Agent Call Dialer se calls receive karne ke liye pehle <strong>Rent Easy CRM</strong> par apni Admin-approved Unique ID aur Email se login karna zaroori hai.
@@ -76,14 +76,14 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="font-black text-sm sm:text-base text-white">Rent Easy <span class="text-emerald-400">Call Dialer</span></h1>
-                        <span class="text-[10px] font-black bg-slate-800 border border-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase">Audio Only</span>
+                        <span class="text-[10px] font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-2 py-0.5 rounded uppercase">Verified Auth</span>
                     </div>
                     <p id="dialerAgentSub" class="text-[11px] text-slate-400 font-mono">Agent: --</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <a href="crm-2.html" target="_blank" class="bg-orange-600 hover:bg-orange-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow flex items-center gap-1.5 transition">
+                <a href="crm-2.html" target="RentEasyCrmWindow" class="bg-orange-600 hover:bg-orange-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow flex items-center gap-1.5 transition">
                     <i class="fas fa-desktop"></i> <span>CRM Desk</span>
                 </a>
                 <button type="button" onclick="testSpeakerAndRingtone()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Test Ringtone Sound">
@@ -245,8 +245,8 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, setPersistence, browserSessionPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -260,7 +260,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-await setPersistence(auth, browserSessionPersistence);
+// Inherit real authenticated CRM session across tabs without anonymous login
+await setPersistence(auth, browserLocalPersistence);
 
 /* ================= DIALER & WEBRTC STATE ================= */
 let verifiedAgent = null;
@@ -277,6 +278,7 @@ let activeCallSeconds = 0;
 let activeCallDurationTimer = null;
 let isAgentMuted = false;
 
+let unsubEmployeeDoc = null;
 let unsubAgentSecurity = null;
 let unsubIncomingCalls = null;
 let unsubActiveCallDoc = null;
@@ -364,12 +366,29 @@ function lockDialer(reason) {
     document.getElementById('dialerLockedScreen').classList.remove('hidden');
 }
 
-/* ================= 1. VERIFY CRM LOGIN GATE ON BOOT ================= */
+/* ================= 1. VERIFY REAL AUTHENTICATED CRM LOGIN GATE (NO ANONYMOUS AUTH) ================= */
 async function verifyCrmAccessAndBoot() {
-    showLoader('Verifying CRM Agent Login...');
+    showLoader('Verifying Authenticated CRM Login...');
     try {
-        if (!auth.currentUser) {
-            await signInAnonymously(auth);
+        await auth.authStateReady();
+
+        // Must be signed in via real Firebase Auth from crm-2.html (never anonymous)
+        if (!auth.currentUser || auth.currentUser.isAnonymous) {
+            hideLoader();
+            return lockDialer('Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle <strong>crm-2.html</strong> par apni Email aur Unique ID se login karein, uske baad hi Call Dialer open hoga.');
+        }
+
+        // Verify employee profile directly by authenticated UID
+        const empSnap = await getDoc(doc(db, 'crm_employees', auth.currentUser.uid));
+        if (!empSnap.exists()) {
+            hideLoader();
+            return lockDialer('Is account ke liye CRM Employee profile nahi mila. Mini Admin se apni ID verify karein.');
+        }
+
+        const empRecord = { id: empSnap.id, uid: auth.currentUser.uid, ...empSnap.data() };
+        if (empRecord.isActive === false) {
+            hideLoader();
+            return lockDialer('Aapki CRM Employee ID Mini Admin dwara disable kar di gayi hai.');
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -382,22 +401,12 @@ async function verifyCrmAccessAndBoot() {
             try { localAgent = JSON.parse(rawStored); } catch (e) {}
         }
 
-        const targetAgentId = paramAgentId || (localAgent?.uniqueId || '').toUpperCase();
+        const targetAgentId = (empRecord.uniqueId || paramAgentId || localAgent?.uniqueId || '').trim().toUpperCase();
         const targetToken = paramToken || (localAgent?.crmLoginToken || '');
 
-        if (!targetAgentId) {
+        if (!targetAgentId || (paramAgentId && paramAgentId !== targetAgentId)) {
             hideLoader();
-            return lockDialer('Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle CRM login karein, uske baad hi Call Dialer open hoga.');
-        }
-
-        // Verify employee is active in crm_employees
-        const empSnap = await getDocs(query(collection(db, 'crm_employees'), where('uniqueId', '==', targetAgentId)));
-        let empRecord = null;
-        empSnap.forEach(d => { empRecord = { id: d.id, ...d.data() }; });
-
-        if (!empRecord || empRecord.isActive === false) {
-            hideLoader();
-            return lockDialer('Aapki CRM Employee ID active nahi hai ya Mini Admin dwara disable kar di gayi hai.');
+            return lockDialer('CRM Employee Unique ID mismatch. Kripya CRM desk se dubara Dialer open karein.');
         }
 
         // Verify active CRM login flag in call_agents
@@ -414,16 +423,17 @@ async function verifyCrmAccessAndBoot() {
         }
 
         verifiedAgent = {
+            uid: auth.currentUser.uid,
             uniqueId: targetAgentId,
             name: empRecord.name || empRecord.empName || liveDoc.agentName || 'CRM Agent',
-            email: empRecord.email || liveDoc.agentEmail || '',
+            email: empRecord.email || auth.currentUser.email || liveDoc.agentEmail || '',
             mobile: empRecord.mobile || liveDoc.agentMobile || '',
             crmLoginToken: liveDoc.crmLoginToken || targetToken
         };
 
         document.getElementById('dialerAgentName').innerText = verifiedAgent.name;
         document.getElementById('dialerAgentBadgeId').innerText = verifiedAgent.uniqueId;
-        document.getElementById('dialerAgentSub').innerText = `${verifiedAgent.name} (${verifiedAgent.uniqueId}) • CRM Verified`;
+        document.getElementById('dialerAgentSub').innerText = `${verifiedAgent.name} (${verifiedAgent.uniqueId}) • Verified Auth`;
 
         document.getElementById('dialerLockedScreen').classList.add('hidden');
         document.getElementById('dialerMainApp').classList.remove('hidden');
@@ -440,7 +450,15 @@ async function verifyCrmAccessAndBoot() {
 function attachRealtimeWatchers() {
     if (!verifiedAgent) return;
 
-    // A. Watch if Agent logs out from crm-2.html -> immediately lock dialer!
+    // A1. Watch if Mini Admin disables this employee in crm_employees/{uid}
+    if (unsubEmployeeDoc) unsubEmployeeDoc();
+    unsubEmployeeDoc = onSnapshot(doc(db, 'crm_employees', verifiedAgent.uid), (snap) => {
+        if (!snap.exists() || snap.data().isActive === false) {
+            lockDialer('Aapki CRM ID Mini Admin dwara disable kar di gayi hai, isliye Call Dialer lock ho gaya hai.');
+        }
+    });
+
+    // A2. Watch if Agent logs out from crm-2.html -> immediately lock dialer!
     if (unsubAgentSecurity) unsubAgentSecurity();
     unsubAgentSecurity = onSnapshot(doc(db, 'call_agents', verifiedAgent.uniqueId), (snap) => {
         if (!snap.exists() || snap.data().crmLoggedIn !== true) {
@@ -514,7 +532,7 @@ window.toggleAgentOnlineState = async () => {
 };
 
 async function goDialerOnline() {
-    if (!verifiedAgent) return;
+    if (!verifiedAgent || !auth.currentUser) return;
     showLoader('Connecting Audio Line & Mic...');
     try {
         agentLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -523,7 +541,6 @@ async function goDialerOnline() {
         return alert('Microphone permission allow karna zaroori hai tabhi aap customer calls par baat kar payenge.');
     }
 
-    // Unlock Web Audio context on user click
     playSingleRingBurst();
 
     const myPeerId = `re-agent-${verifiedAgent.uniqueId}-${Date.now()}`;
@@ -539,6 +556,7 @@ async function goDialerOnline() {
     agentPeer.on('open', async (openPeerId) => {
         try {
             await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                agentUid: verifiedAgent.uid,
                 agentUniqueId: verifiedAgent.uniqueId,
                 agentName: verifiedAgent.name,
                 agentEmail: verifiedAgent.email,
@@ -554,7 +572,6 @@ async function goDialerOnline() {
             isDialerOnline = true;
             updateOnlineStatusUI(true, openPeerId);
 
-            // Heartbeat every 12 seconds
             if (heartbeatTimer) clearInterval(heartbeatTimer);
             heartbeatTimer = setInterval(async () => {
                 if (!isDialerOnline || !verifiedAgent) return;
@@ -599,7 +616,7 @@ async function goDialerOffline(updateFirestore = true) {
         agentLocalStream = null;
     }
 
-    if (updateFirestore && verifiedAgent) {
+    if (updateFirestore && verifiedAgent && auth.currentUser) {
         try {
             await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
                 status: 'offline',
@@ -711,14 +728,12 @@ window.acceptIncomingCall = async () => {
     document.getElementById('btnAgentMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
 
     try {
-        // Lock agent status as busy
         await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
             status: 'busy',
             currentCallId: callObj.callId,
             lastHeartbeat: Date.now()
         });
 
-        // Mark call connected in Firestore (stops caller's 4.5s transfer timer & triggers CRM auto-face)
         await updateDoc(doc(db, 'call_sessions', callObj.callId), {
             status: 'connected',
             answeredByAgentId: verifiedAgent.uniqueId,
@@ -726,7 +741,6 @@ window.acceptIncomingCall = async () => {
             connectedAt: new Date().toISOString()
         });
 
-        // Establish WebRTC audio-only connection to Caller
         const mediaCall = agentPeer.call(callObj.callerPeerId, agentLocalStream);
         activeMediaCall = mediaCall;
 
@@ -742,7 +756,6 @@ window.acceptIncomingCall = async () => {
             }
         });
 
-        // Watch call_sessions doc in case customer hangs up first
         if (unsubActiveCallDoc) unsubActiveCallDoc();
         unsubActiveCallDoc = onSnapshot(doc(db, 'call_sessions', callObj.callId), (snap) => {
             if (!snap.exists()) return;
@@ -752,7 +765,6 @@ window.acceptIncomingCall = async () => {
             }
         });
 
-        // Show Google Meet style active call UI
         document.getElementById('idleDialerReadyCard').classList.add('hidden');
         document.getElementById('activeCallConsoleCard').classList.remove('hidden');
         document.getElementById('acCallerName').innerText = callObj.callerName || 'Customer';
@@ -827,11 +839,11 @@ window.endActiveAgentCall = async (updateSessionFlag = true) => {
             } catch (e) {}
         }
 
-        // Save call log in crm_call_history
         try {
             const now = new Date();
             await addDoc(collection(db, 'crm_call_history'), {
                 callId: callObj.callId,
+                agentUid: verifiedAgent.uid,
                 agentUniqueId: verifiedAgent.uniqueId,
                 agentName: verifiedAgent.name,
                 callerName: callObj.callerName || 'Customer',
@@ -848,7 +860,6 @@ window.endActiveAgentCall = async (updateSessionFlag = true) => {
             });
         } catch (e) {}
 
-        // Return agent back to "available" for next call
         try {
             await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
                 status: isDialerOnline ? 'available' : 'offline',
