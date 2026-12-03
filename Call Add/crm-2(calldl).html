@@ -136,7 +136,7 @@
             </button>
         </div>
 
-        <p class="text-xs text-slate-400 mb-4">Apne existing Admin Email aur Password se login karke CRM Employees ki Unique ID create aur manage karein.</p>
+        <p class="text-xs text-slate-400 mb-4">Apne existing Admin Email aur Password se login karke CRM Employees, Complaints, Taggings aur Call Recordings manage karein.</p>
 
         <form onsubmit="handleMiniAdminLogin(event)" class="space-y-4">
             <div>
@@ -177,7 +177,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button onclick="loadMiniAdminData()" class="bg-slate-800 hover:bg-slate-700 text-blue-300 px-3 py-2 rounded-xl text-xs font-bold">
-                <i class="fas fa-sync-alt mr-1"></i> Refresh
+                <i class="fas fa-sync-alt mr-1"></i> Refresh &amp; Clean
             </button>
             <button onclick="logoutMiniAdmin()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
                 <i class="fas fa-power-off mr-1"></i> Logout
@@ -185,118 +185,210 @@
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 pb-20">
-        <!-- Mini Admin KPIs -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 pb-20">
+        <!-- Mini Admin 5-Card KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
                 <p class="text-[10px] font-bold text-slate-400 uppercase">Total CRM Staff</p>
                 <h3 id="maTotalEmp" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
-                <p class="text-[10px] font-bold text-slate-400 uppercase">Active Agents</p>
-                <h3 id="maActiveEmp" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</h3>
+                <p id="maActiveEmpSub" class="text-[11px] font-bold text-emerald-600 mt-0.5">0 Active</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
                 <p class="text-[10px] font-bold text-slate-400 uppercase">Customers Handled</p>
                 <h3 id="maTotalHandled" class="text-2xl sm:text-3xl font-black text-indigo-600 mt-1">0</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Across all agents</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-rose-600">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Complaints Queue</p>
+                <h3 id="maTotalComplaints" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1">0</h3>
+                <p id="maOpenComplaintsSub" class="text-[11px] font-bold text-slate-500 mt-0.5">12h auto-delete on close</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500">
-                <p class="text-[10px] font-bold text-slate-400 uppercase">Total Tag Entries</p>
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Total Taggings</p>
                 <h3 id="maTotalTags" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">10-day retention</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-600 col-span-2 sm:col-span-1">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Call Recordings</p>
+                <h3 id="maTotalRecordings" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">5-day audio validity</p>
+            </div>
+        </div>
+
+        <!-- Auto-Retention Policy Strip -->
+        <div class="bg-slate-900 text-slate-200 rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border border-slate-800">
+            <span class="font-bold text-amber-300"><i class="fas fa-clock-rotate-left mr-1.5"></i>Auto-Delete Policy Active:</span>
+            <div class="flex flex-wrap gap-3 text-[11px]">
+                <span>🎫 Closed/Resolved Complaints: <strong>12 Hours</strong></span>
+                <span>🏷️ Tagging &amp; Call Backs: <strong>10 Days</strong></span>
+                <span>🎙️ Call Recordings: <strong>5 Days</strong></span>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Left Column: Create Employee + Preset Tag Manager -->
-            <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm h-fit">
-                <h2 class="text-lg font-black text-slate-800 mb-1 flex items-center">
-                    <i class="fas fa-user-plus text-blue-600 mr-2"></i> Create CRM Employee ID
-                </h2>
-                <p class="text-xs text-slate-500 mb-4">Employee ke liye authenticated Firebase account &amp; Unique CRM ID generate karein</p>
+            <!-- Left Column (5 Cols): Create CRM Employee + Recent Customer Complaints Queue (Moved from Agent CRM!) -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- Create CRM Employee Card (Manage Ready-Made CRM Tags REMOVED as requested) -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-black text-slate-800 mb-1 flex items-center">
+                        <i class="fas fa-user-plus text-blue-600 mr-2"></i> Create CRM Employee ID
+                    </h2>
+                    <p class="text-xs text-slate-500 mb-4">Employee ke liye authenticated Firebase account &amp; Unique CRM ID generate karein</p>
 
-                <form onsubmit="createCrmEmployee(event)" class="space-y-3">
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Employee Full Name *</label>
-                        <input type="text" id="newEmpName" required placeholder="e.g. Rahul Sharma" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Email ID (Login ID) *</label>
-                        <input type="email" id="newEmpEmail" required placeholder="rahul@renteasy.com" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mobile Number *</label>
-                        <input type="tel" id="newEmpMobile" required maxlength="10" placeholder="10-digit mobile number" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Generated Unique CRM ID *</label>
-                        <div class="flex gap-2">
-                            <input type="text" id="newEmpUniqueId" required class="flex-1 bg-blue-50 border-2 border-blue-200 p-3 rounded-xl text-sm font-mono font-black text-blue-800 uppercase tracking-wider outline-none">
-                            <button type="button" onclick="regenerateEmpCode()" class="bg-slate-800 text-white px-3.5 rounded-xl text-xs font-bold hover:bg-black" title="Regenerate ID">
-                                <i class="fas fa-dice"></i>
-                            </button>
+                    <form onsubmit="createCrmEmployee(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Employee Full Name *</label>
+                            <input type="text" id="newEmpName" required placeholder="e.g. Rahul Sharma" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
-                    </div>
-                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
-                        <i class="fas fa-plus-circle mr-1.5"></i> Add Employee &amp; Activate ID
-                    </button>
-                </form>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Email ID (Login ID) *</label>
+                            <input type="email" id="newEmpEmail" required placeholder="rahul@renteasy.com" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mobile Number *</label>
+                            <input type="tel" id="newEmpMobile" required maxlength="10" placeholder="10-digit mobile number" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Generated Unique CRM ID *</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="newEmpUniqueId" required class="flex-1 bg-blue-50 border-2 border-blue-200 p-3 rounded-xl text-sm font-mono font-black text-blue-800 uppercase tracking-wider outline-none">
+                                <button type="button" onclick="regenerateEmpCode()" class="bg-slate-800 text-white px-3.5 rounded-xl text-xs font-bold hover:bg-black" title="Regenerate ID">
+                                    <i class="fas fa-dice"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
+                            <i class="fas fa-plus-circle mr-1.5"></i> Add Employee &amp; Activate ID
+                        </button>
+                    </form>
+                </div>
 
-                <div class="mt-6 pt-5 border-t border-slate-100">
-                    <h3 class="text-xs font-black text-slate-700 uppercase mb-2"><i class="fas fa-tags text-indigo-600 mr-1"></i> Manage Ready-Made CRM Tags</h3>
-                    <div class="flex gap-2">
-                        <input type="text" id="newPresetTagInput" placeholder="e.g. Payment Followup Done" class="flex-1 bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-xs font-bold outline-none">
-                        <button type="button" onclick="addGlobalPresetTag()" class="bg-indigo-600 text-white font-bold px-3.5 rounded-xl text-xs hover:bg-indigo-700">Save Tag</button>
+                <!-- RECENT CUSTOMER COMPLAINTS QUEUE (ADMIN VIEW ONLY — 12h AUTO-DELETE ON CLOSE/RESOLVE) -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-black text-slate-800"><i class="fas fa-ticket-alt text-rose-600 mr-1.5"></i>Recent Customer Complaints Queue</h2>
+                            <p class="text-[11px] text-slate-500">Close/Resolve hone ke 12 ghante baad auto-delete</p>
+                        </div>
+                        <select id="adminComplaintStatusFilter" onchange="renderMiniAdminComplaintsQueue()" class="bg-slate-50 border border-slate-300 px-2.5 py-1.5 rounded-xl text-xs font-bold">
+                            <option value="ALL">All Status</option>
+                            <option value="Open">Open</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Forward">Forward</option>
+                            <option value="Resolve">Resolve</option>
+                            <option value="Close">Close</option>
+                        </select>
                     </div>
-                    <div id="maPresetTagsList" class="flex flex-wrap gap-1.5 mt-3"></div>
+                    <div id="adminComplaintsQueueList" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
 
-            <!-- Right Column: CRM Employees List + Global Live Tagging Report -->
-            <div class="lg:col-span-7 space-y-5">
+            <!-- Right Column (7 Cols): CRM Employees List (Clickable Name/Code) + Tagging Feed + Call Recordings -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- CRM Employees List -->
                 <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                         <div>
-                            <h2 class="text-lg font-black text-slate-800">CRM Employees &amp; Work Report</h2>
-                            <p class="text-xs text-slate-500">Kitne customer handle kiye aur kya tagging ki hai — live tracking</p>
+                            <h2 class="text-lg font-black text-slate-800">CRM Agents &amp; Performance</h2>
+                            <p class="text-xs text-slate-500">Agent ke <strong>Name ya Unique Code</strong> par click karke puri details, work, tags &amp; call recordings dekhein</p>
                         </div>
-                        <input type="text" id="maEmpSearch" oninput="renderMiniAdminEmployees()" placeholder="Search employee..." class="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold outline-none w-full sm:w-48">
+                        <input type="text" id="maEmpSearch" oninput="renderMiniAdminEmployees()" placeholder="Search agent..." class="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold outline-none w-full sm:w-48">
                     </div>
                     <div id="maEmployeesList" class="space-y-3"></div>
                 </div>
 
-                <!-- GLOBAL ALL-EMPLOYEES TAGGING FEED -->
+                <!-- GLOBAL ALL-EMPLOYEES TAGGING & CALL BACK FEED (10-DAY AUTO-DELETE) -->
                 <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
-                            <h2 class="text-base font-black text-slate-800"><i class="fas fa-stream text-orange-600 mr-1.5"></i>Live Tagging &amp; Customer Handling Feed</h2>
-                            <p class="text-xs text-slate-500">Sabhi employees ki recent customer tagging entries</p>
+                            <h2 class="text-base font-black text-slate-800"><i class="fas fa-tags text-orange-600 mr-1.5"></i>All Agents Tagging &amp; Call Back Schedule Feed</h2>
+                            <p class="text-xs text-slate-500">Agent ke naam ke saath saari tagging &amp; callback entries (10 din baad auto-delete)</p>
                         </div>
                         <select id="maGlobalTagEmpFilter" onchange="renderMiniAdminGlobalFeed()" class="bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold outline-none">
-                            <option value="ALL">All Employees</option>
+                            <option value="ALL">All Agents</option>
                         </select>
                     </div>
                     <div id="maGlobalTagFeedList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- CALL HISTORY & CALL RECORDINGS (5-DAY VALIDITY + AUDIO PLAYER) -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-black text-slate-800"><i class="fas fa-microphone-lines text-emerald-600 mr-1.5"></i>Call History &amp; Call Recordings (5-Day Validity)</h2>
+                            <p class="text-xs text-slate-500">Agent aur customer ki call recording sunein (5 din baad permanent auto-delete)</p>
+                        </div>
+                        <select id="maCallRecEmpFilter" onchange="renderMiniAdminCallRecordings()" class="bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold outline-none">
+                            <option value="ALL">All Agents</option>
+                        </select>
+                    </div>
+                    <div id="maCallRecordingsList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>
     </main>
 </div>
 
-<!-- EMPLOYEE WORK & TAGGING DETAIL MODAL (FOR MINI ADMIN) -->
-<div id="empWorkLogModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[85]">
-    <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-2xl modal-content shadow-2xl border-t-4 border-indigo-600">
-        <div class="flex justify-between items-start border-b pb-3 mb-4">
+<!-- ================= POPUP MODAL: AGENT FULL DETAILS, WORK, TAGGINGS & RECORDINGS ================= -->
+<div id="agentFullDetailModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[85]">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-3xl modal-content shadow-2xl border-t-4 border-indigo-600 space-y-4">
+        <!-- Header -->
+        <div class="flex justify-between items-start border-b border-slate-200 pb-3">
             <div>
-                <h3 id="ewlTitle" class="text-xl font-black text-slate-800">Employee Activity Log</h3>
-                <p id="ewlSub" class="text-xs text-slate-500 font-semibold mt-0.5">—</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="afdUniqueCodeBadge" class="font-mono text-xs font-black bg-indigo-600 text-white px-3 py-1 rounded-lg">CRM-XXXXXX</span>
+                    <span id="afdAccountBadge" class="text-[10px] font-black px-2.5 py-0.5 rounded uppercase bg-emerald-100 text-emerald-700">ACTIVE</span>
+                    <span id="afdDialerLiveBadge" class="text-[10px] font-black px-2.5 py-0.5 rounded uppercase bg-slate-100 text-slate-700">DIALER: OFFLINE</span>
+                </div>
+                <h3 id="afdAgentName" class="text-xl sm:text-2xl font-black text-slate-900 mt-1.5">Agent Full Name</h3>
+                <p id="afdContactLine" class="text-xs text-slate-500 font-semibold mt-0.5">✉️ — • 📱 —</p>
             </div>
-            <button onclick="closeModal('empWorkLogModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            <button type="button" onclick="closeModal('agentFullDetailModal')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 hover:text-red-600 flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
-        <div id="ewlBody" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
+
+        <!-- Agent Work Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-center">
+                <p class="text-[10px] font-black text-indigo-700 uppercase">Customers Handled</p>
+                <p id="afdStatCustomers" class="text-2xl font-black text-indigo-900 mt-0.5">0</p>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+                <p class="text-[10px] font-black text-rose-700 uppercase">Complaints Handled</p>
+                <p id="afdStatComplaints" class="text-2xl font-black text-rose-900 mt-0.5">0</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+                <p class="text-[10px] font-black text-amber-700 uppercase">Total Taggings</p>
+                <p id="afdStatTags" class="text-2xl font-black text-amber-900 mt-0.5">0</p>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+                <p class="text-[10px] font-black text-emerald-700 uppercase">Recorded Calls</p>
+                <p id="afdStatCalls" class="text-2xl font-black text-emerald-900 mt-0.5">0</p>
+            </div>
+        </div>
+
+        <!-- Tabs inside Agent Detail Popup -->
+        <div class="flex gap-1.5 border-b border-slate-200 pb-2 overflow-x-auto scrollbar-hide">
+            <button type="button" class="afd-tab-btn px-3.5 py-2 rounded-xl text-xs font-black bg-slate-900 text-white" data-afdtab="Tags" onclick="switchAfdTab('Tags', this)">
+                <i class="fas fa-tags mr-1"></i> Taggings &amp; Call Backs
+            </button>
+            <button type="button" class="afd-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600" data-afdtab="Complaints" onclick="switchAfdTab('Complaints', this)">
+                <i class="fas fa-ticket-alt mr-1"></i> Complaints Work
+            </button>
+            <button type="button" class="afd-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600" data-afdtab="Calls" onclick="switchAfdTab('Calls', this)">
+                <i class="fas fa-headphones mr-1"></i> Call History &amp; Recordings
+            </button>
+        </div>
+
+        <!-- Tab Content Containers -->
+        <div id="afdPanelTags" class="space-y-2 max-h-[45vh] overflow-y-auto pr-1"></div>
+        <div id="afdPanelComplaints" class="hidden space-y-2 max-h-[45vh] overflow-y-auto pr-1"></div>
+        <div id="afdPanelCalls" class="hidden space-y-2.5 max-h-[45vh] overflow-y-auto pr-1"></div>
     </div>
 </div>
 
-<!-- ================= PORTAL B: ENTERPRISE CRM DESKTOP & MOBILE WORKSPACE ================= -->
+<!-- ================= PORTAL B: ENTERPRISE CRM DESKTOP & MOBILE WORKSPACE (AGENT VIEW) ================= -->
 <div id="crmEmployeeApp" class="hidden min-h-screen w-full pb-12">
 
     <!-- 1. TOP ENTERPRISE CRM BAR -->
@@ -324,11 +416,12 @@
                 <span id="topLiveClock">--</span>
             </div>
 
-            <div class="bg-orange-600/20 border border-orange-500/40 px-2.5 py-1 rounded-lg text-[11px] font-bold text-orange-200 flex items-center gap-1.5">
+            <!-- CLICKABLE AGENT NAME & CODE BADGE (OPENS AGENT FULL DETAIL POPUP) -->
+            <button type="button" onclick="openOwnAgentDetailsPopup()" class="bg-orange-600/25 hover:bg-orange-600/40 border border-orange-500/50 px-2.5 py-1 rounded-lg text-[11px] font-bold text-orange-200 flex items-center gap-1.5 transition cursor-pointer" title="Click to view your full Agent Details & Work">
                 <i class="fas fa-user-circle text-orange-400"></i>
-                <span id="crmHeaderEmpName">Agent</span>
+                <span id="crmHeaderEmpName" class="underline decoration-dotted">Agent</span>
                 <span id="crmHeaderEmpId" class="bg-orange-600 text-white font-mono text-[10px] px-1.5 py-0.5 rounded">CRM-XXXX</span>
-            </div>
+            </button>
 
             <div class="hidden md:flex bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-[11px] font-black text-emerald-300 items-center gap-1">
                 Handled: <span id="crmHeaderHandledCount">0</span>
@@ -374,7 +467,7 @@
     <div class="crm-ticker text-white px-3 sm:px-5 py-1.5 text-[11px] sm:text-xs font-semibold flex items-center justify-between gap-2 shadow-sm">
         <div class="flex items-center gap-2 min-w-0">
             <span class="bg-black/30 text-yellow-200 text-[10px] font-black uppercase px-2 py-0.5 rounded shrink-0">IMPORTANT UPDATES</span>
-            <p class="truncate">Customer profile ya complaint open karne ke baad saved/manual Call Tagging aaj ki Date &amp; Time ke saath save karna mandatory hai. Care Helpline: 8866653002</p>
+            <p class="truncate">Customer profile open karne ke baad saved/manual Call Tagging &amp; Call Back Schedule aaj ki Date &amp; Time ke saath save karna mandatory hai. Care Helpline: 8866653002</p>
         </div>
         <button onclick="syncAllCrmDatabases(true)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded text-[10px] font-black shrink-0">
             <i class="fas fa-sync-alt mr-1"></i>Sync
@@ -423,31 +516,21 @@
         </div>
     </div>
 
-    <!-- ================= VIEW 1: IDLE QUEUE (BEFORE SEARCHING A CUSTOMER) ================= -->
+    <!-- ================= VIEW 1: AGENT IDLE HOME (NO COMPLAINTS QUEUE HERE — ONLY CALL BACK SCHEDULE & ROOM DIRECTORY) ================= -->
     <div id="crmIdleQueueView" class="max-w-[1440px] mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Left/Main: Recent Complaints Queue -->
+        <!-- Left/Main (7 Cols): Scheduled Call Backs & My Recent Tagging Activity -->
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
             <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-wrap justify-between items-center gap-2">
                 <div>
-                    <h2 class="text-sm sm:text-base font-black text-slate-800"><i class="fas fa-ticket-alt text-orange-600 mr-1.5"></i> Recent Customer Complaints Queue</h2>
-                    <p class="text-[11px] text-slate-500">Click any complaint row to open Full Customer Profile &amp; Mandatory Tagging</p>
+                    <h2 class="text-sm sm:text-base font-black text-slate-800"><i class="fas fa-calendar-check text-orange-600 mr-1.5"></i> My Scheduled Call Backs &amp; Follow-Ups</h2>
+                    <p class="text-[11px] text-slate-500">Customer ko call back karne ke liye schedule list (Click to open customer profile)</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <select id="idleComplaintStatusFilter" onchange="loadCrmRecentComplaints()" class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-xs font-bold">
-                        <option value="ALL">All Status</option>
-                        <option value="Open">Open</option>
-                        <option value="In Progress">In Progress</option>
-                        <option value="Forward">Forward</option>
-                        <option value="Resolve">Resolve</option>
-                        <option value="Close">Close</option>
-                    </select>
-                    <span id="idleComplaintCountBadge" class="bg-orange-100 text-orange-800 font-black text-xs px-2.5 py-1 rounded-full">0 Tickets</span>
-                </div>
+                <span id="agentCallbackCountBadge" class="bg-orange-100 text-orange-800 font-black text-xs px-2.5 py-1 rounded-full">0 Call Backs</span>
             </div>
-            <div id="crmRecentComplaintsList" class="p-3 sm:p-4 space-y-2.5 max-h-[540px] overflow-y-auto"></div>
+            <div id="agentScheduledCallbacksList" class="p-3 sm:p-4 space-y-2.5 max-h-[540px] overflow-y-auto"></div>
         </div>
 
-        <!-- Right: Complete Room Search & Availability Directory -->
+        <!-- Right (5 Cols): Complete Room Search & Availability Directory -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden h-fit">
             <div class="bg-slate-50 border-b border-slate-200 px-4 py-3">
                 <h2 class="text-sm sm:text-base font-black text-slate-800"><i class="fas fa-building text-emerald-600 mr-1.5"></i> Complete Rooms Directory &amp; Check</h2>
@@ -548,7 +631,7 @@
                 <i class="fas fa-plus-circle text-rose-600"></i> Raise Complaint
             </button>
             <button type="button" onclick="scrollToTagBox()" class="tool-ribbon-btn border-orange-400 bg-orange-50 text-orange-800">
-                <i class="fas fa-tag text-orange-600"></i> Call Tagging
+                <i class="fas fa-tag text-orange-600"></i> Call Tagging &amp; Call Back
             </button>
         </div>
 
@@ -576,15 +659,15 @@
                 </div>
             </aside>
 
-            <!-- RIGHT MAIN WORKSPACE: MANDATORY CALL TAGGING + COMPLAINT HISTORY TABLE -->
+            <!-- RIGHT MAIN WORKSPACE: MANDATORY CALL TAGGING + CALL BACK SCHEDULE + COMPLAINT HISTORY -->
             <div class="flex-1 w-full space-y-4 min-w-0">
 
-                <!-- 1. MANDATORY CALL & WORK TAGGING PANEL -->
+                <!-- 1. MANDATORY CALL & WORK TAGGING + CALL BACK SCHEDULE PANEL -->
                 <div id="mandatoryTaggingBox" class="bg-white border-2 border-orange-500 rounded-2xl p-4 shadow-md space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2.5">
                         <div class="flex items-center gap-2">
                             <span id="tagStepBadge" class="bg-red-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Mandatory Tagging</span>
-                            <h3 class="text-sm sm:text-base font-black text-slate-800">Call &amp; Work Tagging Entry</h3>
+                            <h3 class="text-sm sm:text-base font-black text-slate-800">Call Tagging &amp; Call Back Schedule</h3>
                         </div>
                         <div class="bg-slate-900 text-amber-300 px-3 py-1 rounded-lg text-xs font-mono font-bold">
                             <i class="far fa-calendar-check text-orange-400 mr-1.5"></i><span id="liveTagTimestamp">--</span>
@@ -593,37 +676,50 @@
 
                     <!-- Saved Tag Chips -->
                     <div>
-                        <p class="text-[10px] font-black text-slate-500 uppercase mb-1.5">Select Ready-Made Saved Tag (1-Click) or Enter Manual Tag Below:</p>
+                        <p class="text-[10px] font-black text-slate-500 uppercase mb-1.5">1. Select Ready-Made Saved Tag (1-Click) or Enter Manual Tag Below:</p>
                         <div id="crmSavedTagsContainer" class="flex flex-wrap gap-1.5"></div>
                     </div>
 
-                    <!-- Manual Tag + Note + Save Button Row -->
+                    <!-- Manual Tag + Call Back Schedule + Note Row -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
                         <div class="md:col-span-4">
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Manual Tagging (Optional)</label>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">2. Manual Tagging (Optional)</label>
                             <input type="text" id="crmManualTagInput" placeholder="Custom tag likhein..." class="w-full bg-slate-50 border border-slate-300 focus:border-orange-500 p-2.5 rounded-xl text-xs font-bold outline-none">
                         </div>
-                        <div class="md:col-span-5">
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Work / Call Remark Note</label>
-                            <input type="text" id="crmTagNoteInput" placeholder="Customer se kya baat hui ya kya update kiya..." class="w-full bg-slate-50 border border-slate-300 focus:border-orange-500 p-2.5 rounded-xl text-xs font-medium outline-none">
+                        <div class="md:col-span-4">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[10px] font-bold text-indigo-700 uppercase"><i class="fas fa-clock mr-1"></i>3. Call Back Schedule</label>
+                                <div class="flex gap-1 text-[9px] font-black">
+                                    <button type="button" onclick="setQuickCallBackOffset(30)" class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200 hover:bg-indigo-100">+30m</button>
+                                    <button type="button" onclick="setQuickCallBackOffset(120)" class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200 hover:bg-indigo-100">+2h</button>
+                                    <button type="button" onclick="setQuickCallBackTomorrow()" class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200 hover:bg-indigo-100">Tmrw</button>
+                                </div>
+                            </div>
+                            <input type="datetime-local" id="crmCallBackDateTime" class="w-full bg-indigo-50/40 border border-indigo-200 focus:border-indigo-500 p-2 rounded-xl text-xs font-bold text-slate-800 outline-none">
                         </div>
-                        <div class="md:col-span-3">
-                            <button type="button" onclick="saveMandatoryCrmTag()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center">
-                                <i class="fas fa-check-circle mr-1.5"></i> Save Tag Entry
-                            </button>
+                        <div class="md:col-span-4">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">4. Work / Call Remark Note</label>
+                            <input type="text" id="crmTagNoteInput" placeholder="Customer se kya baat hui..." class="w-full bg-slate-50 border border-slate-300 focus:border-orange-500 p-2.5 rounded-xl text-xs font-medium outline-none">
                         </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-2 pt-1">
+                        <span class="text-[11px] text-slate-500 font-semibold"><i class="fas fa-info-circle text-orange-500 mr-1"></i>Tagging entries 10 din tak Admin aur Agent log mein safe rahengi.</span>
+                        <button type="button" onclick="saveMandatoryCrmTag()" class="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white font-black py-2.5 px-6 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+                            <i class="fas fa-check-circle mr-1.5"></i> Save Tag &amp; Call Back Entry
+                        </button>
                     </div>
                 </div>
 
-                <!-- 2. COMPLAINT HISTORY, TAG HISTORY & LINKED ROOMS PANEL -->
+                <!-- 2. CUSTOMER COMPLAINT HISTORY, TAG HISTORY & LINKED ROOMS PANEL -->
                 <div class="bg-white border border-slate-300 rounded-2xl shadow-sm overflow-hidden">
                     <div class="bg-slate-100 border-b border-slate-300 px-3 pt-2 flex items-center justify-between flex-wrap gap-2">
                         <div class="flex items-center gap-1 overflow-x-auto scrollbar-hide">
                             <button type="button" class="sub-tab active" data-mtab="Complaints" onclick="switchMainPanelTab('Complaints')">
-                                <i class="fas fa-headset mr-1"></i> Complaint History
+                                <i class="fas fa-headset mr-1"></i> Customer Complaints
                             </button>
                             <button type="button" class="sub-tab" data-mtab="TagLogs" onclick="switchMainPanelTab('TagLogs')">
-                                <i class="fas fa-tags mr-1"></i> Tagging History
+                                <i class="fas fa-tags mr-1"></i> Tagging &amp; Call Back History
                             </button>
                             <button type="button" class="sub-tab" data-mtab="LinkedRooms" onclick="switchMainPanelTab('LinkedRooms')">
                                 <i class="fas fa-door-open mr-1"></i> Linked Rooms &amp; Properties
@@ -634,14 +730,14 @@
                         </button>
                     </div>
 
-                    <!-- TAB A: COMPLAINT HISTORY -->
+                    <!-- TAB A: CUSTOMER COMPLAINT HISTORY -->
                     <div id="mainPanelComplaints" class="p-3 sm:p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <div class="flex items-center gap-2 flex-1 min-w-[200px]">
                                 <span class="text-xs font-black text-slate-600 shrink-0">Ticket No:</span>
                                 <input type="text" id="filterCustomerTicketInput" oninput="renderCustomerComplaints()" placeholder="Filter by Ref ID or Category..." class="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold outline-none flex-1">
                             </div>
-                            <span class="text-[11px] font-bold text-slate-500">Customer Care: <strong>8866653002</strong></span>
+                            <span class="text-[11px] font-bold text-slate-500">Closed/Resolved auto-deletes in 12h</span>
                         </div>
 
                         <div id="customerComplaintsList" class="space-y-2.5"></div>
@@ -759,7 +855,6 @@
                 </div>
             </div>
 
-            <!-- Custom Duration Row -->
             <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <div class="flex items-center gap-3">
                     <span class="text-[11px] font-black text-slate-500 uppercase">Custom:</span>
@@ -806,7 +901,7 @@
     </div>
 </div>
 
-<!-- MODAL 4: SEARCH & SUGGEST ROOMS (COMPLETE CHECK) -->
+<!-- MODAL 4: SEARCH & SUGGEST ROOMS -->
 <div id="modalSuggestRoom" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
     <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-2xl modal-content shadow-2xl border-t-4 border-emerald-600 space-y-4">
         <div class="flex justify-between items-center border-b border-slate-200 pb-3">
@@ -900,16 +995,18 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-// Use local persistence so real Firebase Auth session works across crm-2.html & agent-dialer.html tabs without anonymous login
 await setPersistence(auth, browserLocalPersistence);
 
-/* ================= DERIVED FIREBASE AUTH CREDENTIAL HELPER (NO ANONYMOUS AUTH) ================= */
+/* ================= RETENTION CONSTANTS (12h COMPLAINTS, 10d TAGS, 5d RECORDINGS) ================= */
+const COMPLAINT_CLOSE_TTL_MS = 12 * 60 * 60 * 1000;      // 12 hours
+const TAGGING_TTL_MS = 10 * 24 * 60 * 60 * 1000;         // 10 days
+const CALL_RECORDING_TTL_MS = 5 * 24 * 60 * 60 * 1000;   // 5 days
+
 function buildAgentAuthPassword(uniqueId) {
     const clean = String(uniqueId || "").trim().toUpperCase();
     return `RE_CRM_${clean}`;
 }
 
-/* ================= HTML ESCAPE & SANITIZATION ================= */
 function esc(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -933,7 +1030,8 @@ function normalizeAgent(raw) {
         uniqueId: String(raw.uniqueId || "CRM-AGENT").trim().toUpperCase(),
         isActive: raw.isActive !== false,
         authProvisioned: Boolean(raw.authProvisioned || raw.uid),
-        handledCount: Number(raw.handledCount) || 0
+        handledCount: Number(raw.handledCount) || 0,
+        createdAt: String(raw.createdAt || "")
     };
 }
 
@@ -952,9 +1050,8 @@ function sanitizeFirestoreData(obj) {
     return clean;
 }
 
-/* ================= DETERMINISTIC DATE & TIME FORMATTER ================= */
-function getFormattedDateTime() {
-    const now = new Date();
+function getFormattedDateTime(customDateObj = null) {
+    const now = customDateObj || new Date();
     const dd = String(now.getDate()).padStart(2, "0");
     const mm = String(now.getMonth() + 1).padStart(2, "0");
     const yyyy = now.getFullYear();
@@ -977,6 +1074,17 @@ function getFormattedDateTime() {
     };
 }
 
+function formatRemainingDuration(msLeft) {
+    if (msLeft <= 0) return "Expiring now";
+    const totalMins = Math.floor(msLeft / 60000);
+    const days = Math.floor(totalMins / (60 * 24));
+    const hrs = Math.floor((totalMins % (60 * 24)) / 60);
+    const mins = totalMins % 60;
+    if (days > 0) return `${days}d ${hrs}h left`;
+    if (hrs > 0) return `${hrs}h ${mins}m left`;
+    return `${mins}m left`;
+}
+
 function updateAllLiveClocks() {
     const dt = getFormattedDateTime().full;
     const c1 = document.getElementById("topLiveClock");
@@ -989,6 +1097,8 @@ setInterval(updateAllLiveClocks, 1000);
 
 /* ================= GLOBAL STATE ================= */
 let activeCrmAgent = null;
+let isMiniAdminLoggedIn = false;
+
 let allOwnersCache = [];
 let allTenantsCache = [];
 let allHousesCache = [];
@@ -996,9 +1106,11 @@ let allRoomsCache = [];
 let allComplaintsCache = [];
 let allEmployeesCache = [];
 let allTagLogsCache = [];
+let allCallRecordingsCache = [];
+let allCallHistoryCache = [];
+let liveDialerAgentsMap = {};
 let lastMultiMatches = [];
 
-/* ================= LIVE CALL & DIALER INTEGRATION STATE ================= */
 let liveCallTargetUnsub = null;
 let liveCallAnsweredUnsub = null;
 let liveDialerAgentUnsub = null;
@@ -1006,6 +1118,7 @@ let currentLiveCallSession = null;
 let autoOpenedCallIds = new Set();
 
 const DEFAULT_PRESET_TAGS = [
+    "Call Back Scheduled",
     "Profile Verified",
     "Details & Address Updated",
     "Complaint Resolved",
@@ -1016,10 +1129,8 @@ const DEFAULT_PRESET_TAGS = [
     "Room Unlinked",
     "Owner Subscription Activated",
     "Low Wallet Balance Informed",
-    "Follow-up Scheduled",
     "Customer Not Reachable"
 ];
-let presetTagsList = [...DEFAULT_PRESET_TAGS];
 
 let activeCustomerCtx = null;
 let selectedSavedTag = "";
@@ -1076,6 +1187,79 @@ window.showAlert = (type, title, msg, cb) => {
     btn.onclick = () => { ab.classList.add("hidden"); if (cb) cb(); };
 };
 
+/* ================= AUTOMATIC RETENTION & PERMANENT DELETE ENGINE ================= */
+async function runAutomatedRetentionCleanup() {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    const nowMs = Date.now();
+
+    // 1. Delete Complaints closed or resolved >= 12 hours ago
+    try {
+        const cmpSnap = await getDocs(collection(db, "complaints"));
+        const delPromises = [];
+        cmpSnap.forEach(d => {
+            const c = d.data();
+            const st = (c.status || "").toLowerCase();
+            if (st === "close" || st === "closed" || st === "resolve" || st === "resolved") {
+                const resolvedAtMs = Number(c.closedOrResolvedAtMs) ||
+                    (c.updatedAt ? new Date(c.updatedAt).getTime() : 0) ||
+                    (c.createdAt ? new Date(c.createdAt).getTime() : 0);
+                if (resolvedAtMs > 0 && (nowMs - resolvedAtMs) >= COMPLAINT_CLOSE_TTL_MS) {
+                    delPromises.push(deleteDoc(doc(db, "complaints", d.id)).catch(() => {}));
+                }
+            }
+        });
+        if (delPromises.length > 0) await Promise.all(delPromises);
+    } catch (e) {}
+
+    // 2. Delete Tagging entries older than 10 days
+    try {
+        const tagSnap = await getDocs(collection(db, "crm_tags"));
+        const delTagPromises = [];
+        tagSnap.forEach(d => {
+            const t = d.data();
+            const createdMs = Number(t.createdAtMs) || (t.createdAt ? new Date(t.createdAt).getTime() : 0);
+            if (createdMs > 0 && (nowMs - createdMs) >= TAGGING_TTL_MS) {
+                delTagPromises.push(deleteDoc(doc(db, "crm_tags", d.id)).catch(() => {}));
+            }
+        });
+        if (delTagPromises.length > 0) await Promise.all(delTagPromises);
+    } catch (e) {}
+
+    try {
+        const oldLogSnap = await getDocs(collection(db, "crm_call_logs"));
+        const delOldPromises = [];
+        oldLogSnap.forEach(d => {
+            const t = d.data();
+            const createdMs = t.timestamp ? new Date(t.timestamp).getTime() : 0;
+            if (createdMs > 0 && (nowMs - createdMs) >= TAGGING_TTL_MS) {
+                delOldPromises.push(deleteDoc(doc(db, "crm_call_logs", d.id)).catch(() => {}));
+            }
+        });
+        if (delOldPromises.length > 0) await Promise.all(delOldPromises);
+    } catch (e) {}
+
+    // 3. Delete Call Recordings older than 5 days (Permanent Delete)
+    try {
+        const recSnap = await getDocs(collection(db, "crm_call_recordings"));
+        const delRecPromises = [];
+        recSnap.forEach(d => {
+            const r = d.data();
+            const recMs = Number(r.recordedAtMs) || (r.createdAt ? new Date(r.createdAt).getTime() : 0);
+            if (recMs > 0 && (nowMs - recMs) >= CALL_RECORDING_TTL_MS) {
+                delRecPromises.push(deleteDoc(doc(db, "crm_call_recordings", d.id)).catch(() => {}));
+            }
+        });
+        if (delRecPromises.length > 0) await Promise.all(delRecPromises);
+    } catch (e) {}
+}
+
+// Run periodic background cleanup every 5 minutes while portal is open
+setInterval(() => {
+    if (auth.currentUser && !auth.currentUser.isAnonymous) {
+        runAutomatedRetentionCleanup();
+    }
+}, 5 * 60 * 1000);
+
 /* ================= CALL DIALER GATE & LIVE CALL CUSTOMER FACE ================= */
 function grantDialerLoginSession(agent) {
     const token = `CRM-TOK-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -1118,7 +1302,7 @@ function startLiveCallAndDialerListeners() {
             return;
         }
         const st = snap.data().status || "offline";
-        const fresh = (Date.now() - (Number(snap.data().lastHeartbeat) || 0)) < 45000;
+        const fresh = (Date.now() - (Number(snap.data().lastHeartbeat) || 0)) < 50000;
         if (fresh && st === "available") {
             dot.className = "w-2.5 h-2.5 rounded-full bg-lime-300 animate-ping";
             dot.title = "Dialer Online & Ready";
@@ -1274,6 +1458,7 @@ window.openLiveCallCustomerAccount = async (isAutoTriggered = false) => {
             };
             selectedSavedTag = "";
             document.getElementById("crmManualTagInput").value = "";
+            document.getElementById("crmCallBackDateTime").value = "";
             document.getElementById("crmTagNoteInput").value = `Live Web Call (${callObj.callId})`;
             renderCustomerFullWorkspace();
         } else {
@@ -1285,34 +1470,10 @@ window.openLiveCallCustomerAccount = async (isAutoTriggered = false) => {
     }
 };
 
-/* ================= PRESET TAGS ================= */
-async function syncPresetTags() {
-    try {
-        const snap = await getDoc(doc(db, "crm_settings", "preset_tags"));
-        if (snap.exists() && Array.isArray(snap.data().tags) && snap.data().tags.length > 0) {
-            presetTagsList = snap.data().tags;
-        } else {
-            presetTagsList = [...DEFAULT_PRESET_TAGS];
-        }
-    } catch (e) {
-        presetTagsList = [...DEFAULT_PRESET_TAGS];
-    }
-    renderPresetTagsUI();
-}
-
 function renderPresetTagsUI() {
-    const maBox = document.getElementById("maPresetTagsList");
-    if (maBox) {
-        maBox.innerHTML = presetTagsList.map((t, idx) => `
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full">
-                ${esc(t)}
-                <button type="button" onclick="removeGlobalPresetTag(${idx})" class="text-indigo-400 hover:text-red-600 ml-0.5 font-black">&times;</button>
-            </span>
-        `).join("");
-    }
     const crmBox = document.getElementById("crmSavedTagsContainer");
     if (crmBox) {
-        crmBox.innerHTML = presetTagsList.map(t => `
+        crmBox.innerHTML = DEFAULT_PRESET_TAGS.map(t => `
             <button type="button" onclick="selectSavedCrmTag('${esc(t)}')" class="tag-chip ${selectedSavedTag === t ? "active" : ""}">
                 <i class="fas fa-tag mr-1 text-[10px]"></i>${esc(t)}
             </button>
@@ -1320,19 +1481,22 @@ function renderPresetTagsUI() {
     }
 }
 
-/* ================= MERGED TAG LOGS FETCHER ================= */
+/* ================= MERGED TAG LOGS FETCHER (WITH 10-DAY VALIDITY FILTER) ================= */
 async function fetchMergedTagLogs() {
     const combined = [];
     const seen = new Set();
+    const nowMs = Date.now();
 
     try {
         const newSnap = await getDocs(collection(db, "crm_tags"));
         newSnap.forEach(d => {
             const data = d.data();
-            const key = `${data.employeeUniqueId}_${data.customerIdentifier}_${data.createdAtMs || data.createdAt || d.id}`;
+            const createdMs = Number(data.createdAtMs) || (data.createdAt ? new Date(data.createdAt).getTime() : nowMs);
+            if ((nowMs - createdMs) >= TAGGING_TTL_MS) return; // Skip expired (>10 days)
+            const key = `${data.employeeUniqueId}_${data.customerIdentifier}_${createdMs || d.id}`;
             if (!seen.has(key)) {
                 seen.add(key);
-                combined.push({ id: d.id, source: "crm_tags", ...data });
+                combined.push({ id: d.id, source: "crm_tags", createdAtMs: createdMs, ...data });
             }
         });
     } catch (e) {}
@@ -1341,6 +1505,8 @@ async function fetchMergedTagLogs() {
         const oldSnap = await getDocs(collection(db, "crm_call_logs"));
         oldSnap.forEach(d => {
             const data = d.data();
+            const createdMs = data.timestamp ? new Date(data.timestamp).getTime() : 0;
+            if (createdMs > 0 && (nowMs - createdMs) >= TAGGING_TTL_MS) return;
             const mapped = {
                 id: d.id,
                 source: "crm_call_logs",
@@ -1354,12 +1520,14 @@ async function fetchMergedTagLogs() {
                 customerIdentifier: data.customerMobile || data.customerEmail || data.customerId || "CUSTOMER",
                 tag: data.tagText || "Tag",
                 note: data.notes || "",
+                callBackDateTime: data.callBackDateTime || "",
+                callBackDisplay: data.callBackDisplay || "",
                 dateStr: data.dateStr || "",
                 timeStr: data.timeStr || "",
                 createdAt: data.timestamp || "",
-                createdAtMs: data.timestamp ? new Date(data.timestamp).getTime() : 0
+                createdAtMs: createdMs
             };
-            const key = `${mapped.employeeUniqueId}_${mapped.customerIdentifier}_${mapped.createdAtMs || d.id}`;
+            const key = `${mapped.employeeUniqueId}_${mapped.customerIdentifier}_${createdMs || d.id}`;
             if (!seen.has(key)) {
                 seen.add(key);
                 combined.push(mapped);
@@ -1367,7 +1535,7 @@ async function fetchMergedTagLogs() {
         });
     } catch (e) {}
 
-    combined.sort((a, b) => (b.createdAtMs || new Date(b.createdAt || 0).getTime()) - (a.createdAtMs || new Date(a.createdAt || 0).getTime()));
+    combined.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
     return combined;
 }
 
@@ -1395,10 +1563,10 @@ window.handleMiniAdminLogin = async (e) => {
             return showAlert("error", "Unauthorized", "Is account ke paas Mini Admin access nahi hai.");
         }
 
+        isMiniAdminLoggedIn = true;
         document.getElementById("miniAdminHeaderEmail").innerText = cred.user.email;
         document.getElementById("miniAdminPassword").value = "";
         closeModal("miniAdminLoginModal");
-        await syncPresetTags();
         await loadMiniAdminData();
         document.getElementById("dualAuthScreen").classList.add("hidden");
         document.getElementById("miniAdminApp").classList.remove("hidden");
@@ -1410,18 +1578,27 @@ window.handleMiniAdminLogin = async (e) => {
 };
 
 window.logoutMiniAdmin = async () => {
+    isMiniAdminLoggedIn = false;
     await signOut(auth);
     document.getElementById("miniAdminApp").classList.add("hidden");
     document.getElementById("dualAuthScreen").classList.remove("hidden");
 };
 
 window.loadMiniAdminData = async () => {
-    showLoader("Loading CRM Team & Tag Reports...");
+    showLoader("Running Auto-Cleanup & Loading Reports...");
     try {
-        const [empSnap, mergedLogs] = await Promise.all([
+        await runAutomatedRetentionCleanup();
+
+        const [empSnap, mergedLogs, cmpSnap, recSnap, histSnap, dialerSnap] = await Promise.all([
             getDocs(collection(db, "crm_employees")),
-            fetchMergedTagLogs()
+            fetchMergedTagLogs(),
+            getDocs(collection(db, "complaints")),
+            getDocs(collection(db, "crm_call_recordings")),
+            getDocs(collection(db, "crm_call_history")),
+            getDocs(collection(db, "call_agents"))
         ]);
+
+        const nowMs = Date.now();
 
         allEmployeesCache = [];
         empSnap.forEach(d => {
@@ -1432,23 +1609,68 @@ window.loadMiniAdminData = async () => {
 
         allTagLogsCache = mergedLogs;
 
+        allComplaintsCache = [];
+        cmpSnap.forEach(d => {
+            const c = { id: d.id, ...d.data() };
+            const st = (c.status || "").toLowerCase();
+            if (st === "close" || st === "closed" || st === "resolve" || st === "resolved") {
+                const resMs = Number(c.closedOrResolvedAtMs) || (c.updatedAt ? new Date(c.updatedAt).getTime() : 0);
+                if (resMs > 0 && (nowMs - resMs) >= COMPLAINT_CLOSE_TTL_MS) return;
+            }
+            allComplaintsCache.push(c);
+        });
+        allComplaintsCache.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
+
+        allCallRecordingsCache = [];
+        recSnap.forEach(d => {
+            const r = { id: d.id, ...d.data() };
+            const recMs = Number(r.recordedAtMs) || (r.createdAt ? new Date(r.createdAt).getTime() : 0);
+            if (recMs > 0 && (nowMs - recMs) >= CALL_RECORDING_TTL_MS) return;
+            allCallRecordingsCache.push(r);
+        });
+        allCallRecordingsCache.sort((a, b) => (Number(b.recordedAtMs) || 0) - (Number(a.recordedAtMs) || 0));
+
+        allCallHistoryCache = [];
+        histSnap.forEach(d => allCallHistoryCache.push({ id: d.id, ...d.data() }));
+        allCallHistoryCache.sort((a, b) => (Number(b.endedAtMs) || 0) - (Number(a.endedAtMs) || 0));
+
+        liveDialerAgentsMap = {};
+        dialerSnap.forEach(d => {
+            liveDialerAgentsMap[d.id.toUpperCase()] = d.data();
+        });
+
         const activeCount = allEmployeesCache.filter(x => x.isActive !== false).length;
         const uniqueCustomersSet = new Set(allTagLogsCache.map(t => `${t.employeeUniqueId}_${t.customerIdentifier}`));
+        const openCmpCount = allComplaintsCache.filter(c => !["close", "closed", "resolve", "resolved"].includes((c.status || "").toLowerCase())).length;
 
         document.getElementById("maTotalEmp").innerText = allEmployeesCache.length;
-        document.getElementById("maActiveEmp").innerText = activeCount;
+        document.getElementById("maActiveEmpSub").innerText = `${activeCount} Active Agents`;
         document.getElementById("maTotalHandled").innerText = uniqueCustomersSet.size;
+        document.getElementById("maTotalComplaints").innerText = allComplaintsCache.length;
+        document.getElementById("maOpenComplaintsSub").innerText = `${openCmpCount} Open / Pending`;
         document.getElementById("maTotalTags").innerText = allTagLogsCache.length;
+        document.getElementById("maTotalRecordings").innerText = allCallRecordingsCache.length;
 
-        const sel = document.getElementById("maGlobalTagEmpFilter");
-        if (sel) {
-            const prev = sel.value || "ALL";
-            sel.innerHTML = `<option value="ALL">All Employees (${allTagLogsCache.length})</option>` +
-                allEmployeesCache.map(e => `<option value="${esc(e.uniqueId)}" ${prev === e.uniqueId ? "selected" : ""}>${esc(e.name)} (${esc(e.uniqueId)})</option>`).join("");
+        const agentOptionsHtml = `<option value="ALL">All Agents</option>` +
+            allEmployeesCache.map(e => `<option value="${esc(e.uniqueId)}">${esc(e.name)} (${esc(e.uniqueId)})</option>`).join("");
+
+        const tagSel = document.getElementById("maGlobalTagEmpFilter");
+        if (tagSel) {
+            const prev = tagSel.value || "ALL";
+            tagSel.innerHTML = agentOptionsHtml;
+            tagSel.value = prev;
+        }
+        const recSel = document.getElementById("maCallRecEmpFilter");
+        if (recSel) {
+            const prev = recSel.value || "ALL";
+            recSel.innerHTML = agentOptionsHtml;
+            recSel.value = prev;
         }
 
         renderMiniAdminEmployees();
+        renderMiniAdminComplaintsQueue();
         renderMiniAdminGlobalFeed();
+        renderMiniAdminCallRecordings();
         hideLoader();
     } catch (e) {
         hideLoader();
@@ -1456,7 +1678,6 @@ window.loadMiniAdminData = async () => {
     }
 };
 
-/* Create Real Firebase Auth User + crm_employees/{uid} via Secondary App Instance (No Anonymous Auth) */
 async function provisionFirebaseAuthForAgent(email, uniqueId) {
     const secondaryName = "CrmStaffProvision_" + Date.now();
     const secondaryApp = initializeApp(firebaseConfig, secondaryName);
@@ -1528,7 +1749,7 @@ window.createCrmEmployee = async (e) => {
 window.migrateLegacyEmployeeAuth = async (oldDocId) => {
     const emp = allEmployeesCache.find(x => x.id === oldDocId);
     if (!emp) return;
-    if (!confirm(`"${emp.name}" (${emp.email}) ka real Firebase Auth account activate karein taaki bina anonymous login ke CRM aur Dialer chal sake?`)) return;
+    if (!confirm(`"${emp.name}" (${emp.email}) ka real Firebase Auth account activate karein?`)) return;
 
     showLoader("Activating Secure Auth Account...");
     try {
@@ -1556,40 +1777,7 @@ window.migrateLegacyEmployeeAuth = async (oldDocId) => {
     }
 };
 
-window.addGlobalPresetTag = async () => {
-    const val = document.getElementById("newPresetTagInput").value.trim();
-    if (!val) return;
-    if (!presetTagsList.includes(val)) {
-        presetTagsList.push(val);
-        showLoader("Saving Preset Tag...");
-        try {
-            await setDoc(doc(db, "crm_settings", "preset_tags"), { tags: presetTagsList }, { merge: true });
-            document.getElementById("newPresetTagInput").value = "";
-            renderPresetTagsUI();
-            hideLoader();
-            showAlert("success", "Tag Saved", `"${val}" ready-made tags mein add ho gaya.`);
-        } catch (e) {
-            hideLoader();
-            showAlert("error", "Error", e.message);
-        }
-    }
-};
-
-window.removeGlobalPresetTag = async (idx) => {
-    const tag = presetTagsList[idx];
-    if (!tag || !confirm(`Preset tag "${tag}" ko remove karein?`)) return;
-    presetTagsList.splice(idx, 1);
-    showLoader("Removing Tag...");
-    try {
-        await setDoc(doc(db, "crm_settings", "preset_tags"), { tags: presetTagsList }, { merge: true });
-        renderPresetTagsUI();
-        hideLoader();
-    } catch (e) {
-        hideLoader();
-        showAlert("error", "Error", e.message);
-    }
-};
-
+/* ================= RENDER MINI ADMIN EMPLOYEES (CLICKABLE NAME & CODE -> POPUP) ================= */
 window.renderMiniAdminEmployees = () => {
     const q = (document.getElementById("maEmpSearch")?.value || "").toLowerCase().trim();
     const list = document.getElementById("maEmployeesList");
@@ -1605,26 +1793,43 @@ window.renderMiniAdminEmployees = () => {
 
     list.innerHTML = filtered.map(emp => {
         const empTags = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === emp.uniqueId);
+        const empCmps = allComplaintsCache.filter(c =>
+            (c.handledByCrmId || "").toUpperCase() === emp.uniqueId ||
+            (c.raisedByCrmId || "").toUpperCase() === emp.uniqueId
+        );
+        const empRecs = allCallRecordingsCache.filter(r => (r.agentUniqueId || "").toUpperCase() === emp.uniqueId);
         const uniqueHandled = new Set(empTags.map(t => t.customerIdentifier)).size;
         const latestTag = empTags[0];
         const isActive = emp.isActive !== false;
         const needsAuthSync = !emp.authProvisioned;
 
+        const dInfo = liveDialerAgentsMap[emp.uniqueId] || {};
+        const dFresh = (Date.now() - (Number(dInfo.lastHeartbeat) || 0)) < 50000;
+        const dLiveBadge = (dFresh && dInfo.status && dInfo.status !== "offline")
+            ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-600 text-white animate-pulse">● DIALER ${esc(dInfo.status.toUpperCase())}</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">OFFLINE</span>`;
+
         return `<div class="border ${isActive ? "border-slate-200 bg-slate-50/60" : "border-red-200 bg-red-50/40"} rounded-2xl p-4 space-y-2.5">
             <div class="flex flex-wrap justify-between items-start gap-2">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono text-xs font-black bg-blue-600 text-white px-2.5 py-0.5 rounded">${esc(emp.uniqueId)}</span>
-                        <h4 class="font-black text-slate-800 text-base">${esc(emp.name)}</h4>
+                        <!-- CLICKABLE AGENT CODE -->
+                        <button type="button" onclick="openAgentFullDetailModal('${esc(emp.uniqueId)}')" class="font-mono text-xs font-black bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded shadow-sm transition cursor-pointer" title="Click for Full Agent Details">
+                            ${esc(emp.uniqueId)} <i class="fas fa-arrow-up-right-from-square ml-1 text-[9px]"></i>
+                        </button>
+                        <!-- CLICKABLE AGENT NAME -->
+                        <button type="button" onclick="openAgentFullDetailModal('${esc(emp.uniqueId)}')" class="font-black text-slate-900 hover:text-blue-600 text-base underline decoration-dotted transition cursor-pointer text-left" title="Click for Full Agent Details">
+                            ${esc(emp.name)}
+                        </button>
                         <span class="text-[10px] font-black px-2 py-0.5 rounded ${isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">${isActive ? "ACTIVE" : "DISABLED"}</span>
-                        ${needsAuthSync ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-amber-100 text-amber-800">AUTH SYNC NEEDED</span>` : `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800"><i class="fas fa-shield-check mr-0.5"></i>AUTH OK</span>`}
+                        ${dLiveBadge}
                     </div>
                     <p class="text-xs text-slate-500 font-semibold mt-1">✉️ ${esc(emp.email)} • 📱 ${esc(emp.mobile)}</p>
                 </div>
                 <div class="flex gap-1.5 flex-wrap">
                     ${needsAuthSync ? `<button onclick="migrateLegacyEmployeeAuth('${esc(emp.id)}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-3 py-1.5 rounded-xl text-xs shadow">Activate Auth</button>` : ""}
-                    <button onclick="openEmployeeWorkLog('${esc(emp.uniqueId)}')" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow hover:bg-indigo-700">
-                        <i class="fas fa-list-check mr-1"></i> Work (${empTags.length})
+                    <button onclick="openAgentFullDetailModal('${esc(emp.uniqueId)}')" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow hover:bg-indigo-700">
+                        <i class="fas fa-id-card mr-1"></i> Full Details
                     </button>
                     <button onclick="toggleCrmEmployeeActive('${esc(emp.id)}', ${!isActive}, '${esc(emp.uniqueId)}')" class="bg-white border border-slate-300 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs">
                         ${isActive ? "Disable" : "Enable"}
@@ -1635,13 +1840,91 @@ window.renderMiniAdminEmployees = () => {
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
-                <span><strong class="text-indigo-700">${uniqueHandled}</strong> Customers Handled • <strong class="text-blue-700">${empTags.length}</strong> Total Tags</span>
-                <span class="text-[11px] text-slate-500 truncate">${latestTag ? `Last Tag: <strong>${esc(latestTag.tag)}</strong> (${esc(latestTag.dateStr)} ${esc(latestTag.timeStr || "")})` : "No tags yet"}</span>
+                <div class="flex flex-wrap gap-2">
+                    <span class="bg-indigo-50 text-indigo-800 font-bold px-2 py-0.5 rounded">Customers: <strong>${uniqueHandled}</strong></span>
+                    <span class="bg-rose-50 text-rose-800 font-bold px-2 py-0.5 rounded">Complaints: <strong>${empCmps.length}</strong></span>
+                    <span class="bg-amber-50 text-amber-800 font-bold px-2 py-0.5 rounded">Tags: <strong>${empTags.length}</strong></span>
+                    <span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded">Recordings: <strong>${empRecs.length}</strong></span>
+                </div>
+                <span class="text-[11px] text-slate-500 truncate">${latestTag ? `Last: <strong>${esc(latestTag.tag)}</strong> (${esc(latestTag.dateStr)})` : "No activity yet"}</span>
             </div>
         </div>`;
     }).join("");
 };
 
+/* ================= RENDER MINI ADMIN COMPLAINTS QUEUE (12H AUTO-DELETE COUNTDOWN) ================= */
+window.renderMiniAdminComplaintsQueue = () => {
+    const box = document.getElementById("adminComplaintsQueueList");
+    const stFilter = document.getElementById("adminComplaintStatusFilter")?.value || "ALL";
+    if (!box) return;
+
+    const filtered = stFilter === "ALL"
+        ? allComplaintsCache
+        : allComplaintsCache.filter(c => (c.status || "Open").toLowerCase().startsWith(stFilter.toLowerCase().substring(0, 5)));
+
+    if (filtered.length === 0) {
+        box.innerHTML = `<p class="text-center text-slate-400 text-xs font-bold py-6">Koi complaint record nahi mila.</p>`;
+        return;
+    }
+
+    const nowMs = Date.now();
+    box.innerHTML = filtered.map(c => {
+        const ref = c.referenceId || c.complaintId || c.id;
+        const st = c.status || "Open";
+        const isClosedOrResolved = ["close", "closed", "resolve", "resolved"].includes(st.toLowerCase());
+        let ttlBadge = "";
+        if (isClosedOrResolved) {
+            const resMs = Number(c.closedOrResolvedAtMs) || (c.updatedAt ? new Date(c.updatedAt).getTime() : nowMs);
+            const leftMs = COMPLAINT_CLOSE_TTL_MS - (nowMs - resMs);
+            ttlBadge = `<span class="bg-amber-100 text-amber-800 text-[9px] font-black px-2 py-0.5 rounded-full"><i class="fas fa-hourglass-half mr-0.5"></i>Auto-del: ${formatRemainingDuration(leftMs)}</span>`;
+        }
+
+        const stColor = isClosedOrResolved
+            ? "bg-emerald-100 text-emerald-700"
+            : ((st === "Forward" || st === "Forwarded") ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700");
+        const cName = c.userName || c.name || c.customerName || "Customer";
+        const cMob = c.userMobile || c.mobile || "N/A";
+        const cRole = c.userRole || c.userType || c.role || "Customer";
+        const agentInfo = c.handledByCrmName || c.raisedByCrmName
+            ? `Agent: <strong>${esc(c.handledByCrmName || c.raisedByCrmName)}</strong> (${esc(c.handledByCrmId || c.raisedByCrmId || "")})`
+            : "Unassigned";
+
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
+            <div class="flex flex-wrap justify-between items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-mono font-black text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">${esc(ref)}</span>
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded uppercase ${stColor}">${esc(st)}</span>
+                    <span class="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded uppercase">${esc(cRole)}</span>
+                    ${ttlBadge}
+                </div>
+                <button type="button" onclick="adminDeleteComplaintNow('${esc(c.id)}', '${esc(ref)}')" class="text-red-500 hover:text-red-700 text-xs font-bold" title="Delete Complaint Now">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+            <p class="font-bold text-slate-800">${esc(cName)} (📱 ${esc(cMob)}) — <span class="text-blue-700">${esc(c.category || c.subject || "Complaint")}</span></p>
+            <p class="text-[11px] text-slate-600 line-clamp-2">${esc(c.description || c.message || "")}</p>
+            <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-200/70">
+                <span>${agentInfo}</span>
+                <span>${esc(c.createdDateStr || c.dateStr || "")}</span>
+            </div>
+        </div>`;
+    }).join("");
+};
+
+window.adminDeleteComplaintNow = async (docId, ref) => {
+    if (!confirm(`Complaint ${ref} ko abhi permanent delete karein?`)) return;
+    showLoader("Deleting Complaint...");
+    try {
+        await deleteDoc(doc(db, "complaints", docId));
+        await loadMiniAdminData();
+        showAlert("success", "Deleted", `Complaint ${ref} permanently delete ho gayi.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+/* ================= RENDER MINI ADMIN GLOBAL TAGGING & CALL BACK FEED ================= */
 window.renderMiniAdminGlobalFeed = () => {
     const box = document.getElementById("maGlobalTagFeedList");
     const filterUid = document.getElementById("maGlobalTagEmpFilter")?.value || "ALL";
@@ -1656,20 +1939,228 @@ window.renderMiniAdminGlobalFeed = () => {
         return;
     }
 
-    box.innerHTML = list.slice(0, 40).map(l => `
+    const nowMs = Date.now();
+    box.innerHTML = list.slice(0, 50).map(l => {
+        const leftMs = TAGGING_TTL_MS - (nowMs - (Number(l.createdAtMs) || nowMs));
+        const cbBadge = l.callBackDisplay
+            ? `<span class="bg-indigo-600 text-white font-black px-2 py-0.5 rounded text-[10px]"><i class="fas fa-phone-flip mr-1"></i>Call Back: ${esc(l.callBackDisplay)}</span>`
+            : "";
+        return `
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-col sm:flex-row justify-between sm:items-center gap-1.5">
-            <div class="space-y-0.5">
+            <div class="space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="bg-orange-600 text-white font-black px-2.5 py-0.5 rounded-full text-[11px]">${esc(l.tag)}</span>
+                    ${cbBadge}
                     <span class="bg-slate-200 text-slate-800 font-bold px-2 py-0.5 rounded text-[10px] uppercase">${esc(l.customerRole || "Customer")}</span>
                     <span class="font-black text-slate-800">${esc(l.customerName || "Customer")}</span>
                     <span class="text-slate-500">(${esc(l.customerMobile || l.customerIdentifier || "")})</span>
                 </div>
-                <p class="text-[11px] text-slate-600">Agent: <strong>${esc(l.employeeName)}</strong> (<span class="font-mono text-blue-700">${esc(l.employeeUniqueId)}</span>)${l.note ? ` • <em>${esc(l.note)}</em>` : ""}</p>
+                <p class="text-[11px] text-slate-600">
+                    Agent: <button type="button" onclick="openAgentFullDetailModal('${esc(l.employeeUniqueId)}')" class="font-black text-blue-700 underline">${esc(l.employeeName)} (${esc(l.employeeUniqueId)})</button>
+                    ${l.note ? ` • <em>"${esc(l.note)}"</em>` : ""}
+                </p>
             </div>
-            <span class="font-mono font-bold text-slate-600 text-[11px] shrink-0">${esc(l.dateStr)} • ${esc(l.timeStr)}</span>
-        </div>
-    `).join("");
+            <div class="text-left sm:text-right shrink-0">
+                <p class="font-mono font-bold text-slate-700 text-[11px]">${esc(l.dateStr)} • ${esc(l.timeStr)}</p>
+                <p class="text-[9px] text-slate-400 font-bold">Auto-del: ${formatRemainingDuration(leftMs)}</p>
+            </div>
+        </div>`;
+    }).join("");
+};
+
+/* ================= RENDER MINI ADMIN CALL HISTORY & RECORDINGS (5-DAY VALIDITY) ================= */
+window.renderMiniAdminCallRecordings = () => {
+    const box = document.getElementById("maCallRecordingsList");
+    const filterUid = document.getElementById("maCallRecEmpFilter")?.value || "ALL";
+    if (!box) return;
+
+    const list = filterUid === "ALL"
+        ? allCallRecordingsCache
+        : allCallRecordingsCache.filter(r => (r.agentUniqueId || "").toUpperCase() === filterUid);
+
+    if (list.length === 0) {
+        box.innerHTML = `<p class="text-center text-slate-400 text-xs font-bold py-6">Abhi koi active call recording (within 5 days) nahi hai.</p>`;
+        return;
+    }
+
+    const nowMs = Date.now();
+    box.innerHTML = list.map(r => {
+        const recMs = Number(r.recordedAtMs) || nowMs;
+        const leftMs = CALL_RECORDING_TTL_MS - (nowMs - recMs);
+        const mins = String(Math.floor((Number(r.durationSec) || 0) / 60)).padStart(2, "0");
+        const secs = String((Number(r.durationSec) || 0) % 60).padStart(2, "0");
+        const audioSrc = r.audioDataUrl || r.audioUrl || "";
+
+        return `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-2">
+            <div class="flex flex-wrap justify-between items-start gap-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="bg-emerald-600 text-white font-black px-2.5 py-0.5 rounded-full text-[10px]"><i class="fas fa-microphone mr-1"></i>${mins}:${secs}</span>
+                        <span class="font-black text-slate-900">${esc(r.callerName || "Customer")}</span>
+                        <span class="text-slate-500">(📱 ${esc(r.callerMobile || "N/A")})</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-1">
+                        Handled by: <button type="button" onclick="openAgentFullDetailModal('${esc(r.agentUniqueId)}')" class="font-black text-blue-700 underline">${esc(r.agentName || "Agent")} (${esc(r.agentUniqueId)})</button>
+                    </p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="font-mono font-bold text-slate-700 text-[11px]">${esc(r.dateStr || "")} • ${esc(r.timeStr || "")}</p>
+                    <span class="bg-amber-100 text-amber-800 text-[9px] font-black px-2 py-0.5 rounded-full">Expires: ${formatRemainingDuration(leftMs)}</span>
+                </div>
+            </div>
+            ${audioSrc
+                ? `<audio controls preload="none" class="w-full h-9 rounded-lg" src="${esc(audioSrc)}"></audio>`
+                : `<p class="text-[11px] text-slate-400 italic">Audio stream unavailable for this call.</p>`}
+        </div>`;
+    }).join("");
+};
+
+/* ================= AGENT FULL DETAIL POPUP MODAL (CLICKING AGENT NAME OR CODE) ================= */
+window.openAgentFullDetailModal = async (empUniqueId) => {
+    const uidUpper = String(empUniqueId || "").trim().toUpperCase();
+    const emp = allEmployeesCache.find(x => x.uniqueId === uidUpper) ||
+        (activeCrmAgent?.uniqueId === uidUpper ? activeCrmAgent : null);
+
+    if (!emp) return showAlert("error", "Not Found", "Agent details nahi mili.");
+
+    const empTags = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === uidUpper);
+    const empCmps = allComplaintsCache.filter(c =>
+        (c.handledByCrmId || "").toUpperCase() === uidUpper ||
+        (c.raisedByCrmId || "").toUpperCase() === uidUpper
+    );
+    const empRecs = allCallRecordingsCache.filter(r => (r.agentUniqueId || "").toUpperCase() === uidUpper);
+    const empCalls = allCallHistoryCache.filter(h => (h.agentUniqueId || "").toUpperCase() === uidUpper);
+    const uniqueCustomers = new Set(empTags.map(t => t.customerIdentifier)).size;
+
+    document.getElementById("afdUniqueCodeBadge").innerText = emp.uniqueId;
+    document.getElementById("afdAgentName").innerText = emp.name;
+    document.getElementById("afdContactLine").innerText = `✉️ ${emp.email} • 📱 ${emp.mobile || "N/A"} • Joined: ${emp.createdAt ? new Date(emp.createdAt).toLocaleDateString("en-GB") : "Active"}`;
+
+    const accBadge = document.getElementById("afdAccountBadge");
+    accBadge.innerText = emp.isActive !== false ? "ACCOUNT ACTIVE" : "ACCOUNT DISABLED";
+    accBadge.className = `text-[10px] font-black px-2.5 py-0.5 rounded uppercase ${emp.isActive !== false ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`;
+
+    const dInfo = liveDialerAgentsMap[uidUpper] || {};
+    const dFresh = (Date.now() - (Number(dInfo.lastHeartbeat) || 0)) < 50000;
+    const dialerBadge = document.getElementById("afdDialerLiveBadge");
+    if (dFresh && dInfo.status && dInfo.status !== "offline") {
+        dialerBadge.innerText = `DIALER: ${dInfo.status.toUpperCase()}`;
+        dialerBadge.className = "text-[10px] font-black px-2.5 py-0.5 rounded uppercase bg-emerald-600 text-white";
+    } else {
+        dialerBadge.innerText = "DIALER: OFFLINE";
+        dialerBadge.className = "text-[10px] font-black px-2.5 py-0.5 rounded uppercase bg-slate-200 text-slate-700";
+    }
+
+    document.getElementById("afdStatCustomers").innerText = Math.max(Number(emp.handledCount) || 0, uniqueCustomers);
+    document.getElementById("afdStatComplaints").innerText = empCmps.length;
+    document.getElementById("afdStatTags").innerText = empTags.length;
+    document.getElementById("afdStatCalls").innerText = Math.max(empRecs.length, empCalls.length);
+
+    // Panel 1: Taggings & Call Backs
+    const tagsPanel = document.getElementById("afdPanelTags");
+    tagsPanel.innerHTML = empTags.length === 0
+        ? `<p class="text-center text-slate-400 py-6 text-xs font-bold">Is agent ki koi active tagging nahi hai.</p>`
+        : empTags.map(l => `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex flex-wrap justify-between items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="bg-orange-600 text-white font-black px-2.5 py-0.5 rounded-full">${esc(l.tag)}</span>
+                        ${l.callBackDisplay ? `<span class="bg-indigo-600 text-white font-black px-2 py-0.5 rounded text-[10px]">Call Back: ${esc(l.callBackDisplay)}</span>` : ""}
+                    </div>
+                    <span class="font-mono font-bold text-slate-500 text-[11px]">${esc(l.dateStr)} • ${esc(l.timeStr)}</span>
+                </div>
+                <p class="font-bold text-slate-800">Customer: ${esc(l.customerName)} (${esc(l.customerRole)}) • 📱 ${esc(l.customerMobile || "N/A")}</p>
+                ${l.note ? `<p class="text-slate-600 italic">"${esc(l.note)}"</p>` : ""}
+            </div>
+        `).join("");
+
+    // Panel 2: Complaints Handled / Raised
+    const cmpPanel = document.getElementById("afdPanelComplaints");
+    cmpPanel.innerHTML = empCmps.length === 0
+        ? `<p class="text-center text-slate-400 py-6 text-xs font-bold">Is agent ke naam par koi active complaint nahi hai.</p>`
+        : empCmps.map(c => {
+            const ref = c.referenceId || c.complaintId || c.id;
+            return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between items-center">
+                    <span class="font-mono font-black text-rose-700">${esc(ref)} — ${esc(c.category || "Complaint")}</span>
+                    <span class="bg-slate-200 text-slate-800 font-black px-2 py-0.5 rounded uppercase text-[10px]">${esc(c.status || "Open")}</span>
+                </div>
+                <p class="font-bold text-slate-800">Customer: ${esc(c.userName || c.name || "Customer")} (📱 ${esc(c.userMobile || c.mobile || "N/A")})</p>
+                <p class="text-slate-600">${esc(c.description || "")}</p>
+            </div>`;
+        }).join("");
+
+    // Panel 3: Call History & Recordings (5-day validity)
+    const callsPanel = document.getElementById("afdPanelCalls");
+    const nowMs = Date.now();
+    if (empRecs.length === 0 && empCalls.length === 0) {
+        callsPanel.innerHTML = `<p class="text-center text-slate-400 py-6 text-xs font-bold">Is agent ki koi call history ya recording nahi hai.</p>`;
+    } else {
+        const mergedCalls = empRecs.length > 0 ? empRecs : empCalls;
+        callsPanel.innerHTML = mergedCalls.map(r => {
+            const mins = String(Math.floor((Number(r.durationSec) || 0) / 60)).padStart(2, "0");
+            const secs = String((Number(r.durationSec) || 0) % 60).padStart(2, "0");
+            const recMs = Number(r.recordedAtMs) || Number(r.endedAtMs) || nowMs;
+            const leftMs = CALL_RECORDING_TTL_MS - (nowMs - recMs);
+            const audioSrc = r.audioDataUrl || r.audioUrl || "";
+            return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-2">
+                <div class="flex justify-between items-center gap-2">
+                    <div>
+                        <span class="font-black text-slate-900">${esc(r.callerName || "Customer")}</span>
+                        <span class="text-slate-500 ml-1">(📱 ${esc(r.callerMobile || "N/A")})</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-mono font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">${mins}:${secs}</span>
+                        <span class="text-[10px] text-slate-500 ml-1">${esc(r.dateStr || "")} ${esc(r.timeStr || "")}</span>
+                    </div>
+                </div>
+                ${audioSrc
+                    ? `<div class="space-y-1">
+                        <audio controls preload="none" class="w-full h-9 rounded-lg" src="${esc(audioSrc)}"></audio>
+                        <p class="text-[10px] text-amber-700 font-bold">Recording Auto-Delete in: ${formatRemainingDuration(leftMs)}</p>
+                       </div>`
+                    : `<p class="text-[11px] text-slate-400 italic">No audio recording attached (or 5-day validity expired).</p>`}
+            </div>`;
+        }).join("");
+    }
+
+    // Default to Tags tab
+    const firstTabBtn = document.querySelector(".afd-tab-btn");
+    if (firstTabBtn) switchAfdTab("Tags", firstTabBtn);
+    document.getElementById("agentFullDetailModal").classList.remove("hidden");
+};
+
+window.switchAfdTab = (tabName, btn) => {
+    ["Tags", "Complaints", "Calls"].forEach(t => {
+        document.getElementById("afdPanel" + t)?.classList.add("hidden");
+    });
+    document.getElementById("afdPanel" + tabName)?.classList.remove("hidden");
+    document.querySelectorAll(".afd-tab-btn").forEach(b => {
+        b.className = "afd-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600";
+    });
+    if (btn) btn.className = "afd-tab-btn px-3.5 py-2 rounded-xl text-xs font-black bg-slate-900 text-white";
+};
+
+window.openOwnAgentDetailsPopup = async () => {
+    if (!activeCrmAgent) return;
+    showLoader("Loading Your Agent Profile & Work...");
+    try {
+        await syncAllCrmDatabases(false);
+        const recSnap = await getDocs(query(collection(db, "crm_call_recordings"), where("agentUniqueId", "==", activeCrmAgent.uniqueId)));
+        allCallRecordingsCache = [];
+        recSnap.forEach(d => allCallRecordingsCache.push({ id: d.id, ...d.data() }));
+        if (!allEmployeesCache.some(x => x.uniqueId === activeCrmAgent.uniqueId)) {
+            allEmployeesCache.push(activeCrmAgent);
+        }
+        hideLoader();
+        openAgentFullDetailModal(activeCrmAgent.uniqueId);
+    } catch (e) {
+        hideLoader();
+        openAgentFullDetailModal(activeCrmAgent.uniqueId);
+    }
 };
 
 window.toggleCrmEmployeeActive = async (empDocId, nextState, empUniqueId) => {
@@ -1708,30 +2199,7 @@ window.deleteCrmEmployeeAccount = async (empDocId, empName, empUniqueId) => {
     }
 };
 
-window.openEmployeeWorkLog = (empUniqueId) => {
-    const emp = allEmployeesCache.find(x => x.uniqueId === empUniqueId);
-    const logs = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === empUniqueId);
-    document.getElementById("ewlTitle").innerText = `${emp?.name || empUniqueId} — Handled & Tagging Log`;
-    document.getElementById("ewlSub").innerText = `Employee ID: ${empUniqueId} • Total Entries: ${logs.length}`;
-    const body = document.getElementById("ewlBody");
-    if (logs.length === 0) {
-        body.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm font-bold">Is employee ne abhi tak koi customer tag nahi kiya hai.</p>`;
-    } else {
-        body.innerHTML = logs.map(l => `
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
-                <div class="flex justify-between items-center gap-2">
-                    <span class="bg-orange-600 text-white font-black px-2.5 py-0.5 rounded-full">${esc(l.tag)}</span>
-                    <span class="text-slate-500 font-mono font-bold">${esc(l.dateStr || "")} • ${esc(l.timeStr || "")}</span>
-                </div>
-                <p class="font-bold text-slate-800">Customer: ${esc(l.customerName || "Customer")} <span class="text-[10px] uppercase bg-slate-200 px-1.5 py-0.5 rounded">${esc(l.customerRole || "User")}</span> (${esc(l.customerMobile || l.customerIdentifier || "")})</p>
-                ${l.note ? `<p class="text-slate-600 italic">"${esc(l.note)}"</p>` : ""}
-            </div>
-        `).join("");
-    }
-    document.getElementById("empWorkLogModal").classList.remove("hidden");
-};
-
-/* ================= PORTAL B: REAL AUTHENTICATED CRM EMPLOYEE LOGIN (NO ANONYMOUS LOGIN) ================= */
+/* ================= PORTAL B: REAL AUTHENTICATED CRM EMPLOYEE LOGIN ================= */
 window.handleCrmEmployeeLogin = async (e) => {
     e.preventDefault();
     const email = document.getElementById("crmEmpEmail").value.trim().toLowerCase();
@@ -1743,7 +2211,6 @@ window.handleCrmEmployeeLogin = async (e) => {
         const authPassword = buildAgentAuthPassword(uniqueId);
         const cred = await signInWithEmailAndPassword(auth, email, authPassword);
 
-        // Read agent profile directly using their authenticated UID (enforced by Firestore rules)
         const empSnap = await getDoc(doc(db, "crm_employees", cred.user.uid));
         if (!empSnap.exists()) {
             await signOut(auth);
@@ -1767,7 +2234,6 @@ window.handleCrmEmployeeLogin = async (e) => {
         sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(matched));
         const loginToken = grantDialerLoginSession(matched);
 
-        // Mark CRM logged-in in call_agents so Call Dialer unlocks for this authenticated agent
         await setDoc(doc(db, "call_agents", matched.uniqueId), sanitizeFirestoreData({
             agentUid: cred.user.uid,
             agentUniqueId: matched.uniqueId,
@@ -1801,7 +2267,7 @@ async function bootCrmWorkspace() {
     document.getElementById("crmHeaderEmpName").innerText = activeCrmAgent.name;
     document.getElementById("crmHeaderHandledCount").innerText = activeCrmAgent.handledCount || 0;
 
-    await syncPresetTags();
+    renderPresetTagsUI();
     await syncAllCrmDatabases(false);
     startLiveCallAndDialerListeners();
 
@@ -1846,6 +2312,8 @@ window.syncAllCrmDatabases = async (withLoader = false) => {
             throw new Error("Authenticated CRM session required.");
         }
 
+        await runAutomatedRetentionCleanup();
+
         const [uSnap, tSnap, hSnap, cSnap, mergedTags] = await Promise.all([
             getDocs(collection(db, "users")),
             getDocs(collection(db, "tenants")),
@@ -1881,8 +2349,17 @@ window.syncAllCrmDatabases = async (withLoader = false) => {
             });
         }
 
+        const nowMs = Date.now();
         allComplaintsCache = [];
-        cSnap.forEach(d => allComplaintsCache.push({ id: d.id, ...d.data() }));
+        cSnap.forEach(d => {
+            const c = { id: d.id, ...d.data() };
+            const st = (c.status || "").toLowerCase();
+            if (st === "close" || st === "closed" || st === "resolve" || st === "resolved") {
+                const resMs = Number(c.closedOrResolvedAtMs) || (c.updatedAt ? new Date(c.updatedAt).getTime() : 0);
+                if (resMs > 0 && (nowMs - resMs) >= COMPLAINT_CLOSE_TTL_MS) return;
+            }
+            allComplaintsCache.push(c);
+        });
         allComplaintsCache.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
 
         allTagLogsCache = mergedTags;
@@ -1893,52 +2370,57 @@ window.syncAllCrmDatabases = async (withLoader = false) => {
             document.getElementById("crmHeaderHandledCount").innerText = count;
         }
 
-        loadCrmRecentComplaints();
+        renderAgentScheduledCallbacks();
         renderIdleVacantRooms();
     } finally {
         if (withLoader) hideLoader();
     }
 };
 
-window.loadCrmRecentComplaints = () => {
-    const box = document.getElementById("crmRecentComplaintsList");
-    const badge = document.getElementById("idleComplaintCountBadge");
-    const stFilter = document.getElementById("idleComplaintStatusFilter")?.value || "ALL";
-    if (!box) return;
+/* ================= AGENT IDLE VIEW: SCHEDULED CALL BACKS LIST ================= */
+function renderAgentScheduledCallbacks() {
+    const box = document.getElementById("agentScheduledCallbacksList");
+    const badge = document.getElementById("agentCallbackCountBadge");
+    if (!box || !activeCrmAgent) return;
 
-    const filtered = stFilter === "ALL"
-        ? allComplaintsCache
-        : allComplaintsCache.filter(c => (c.status || "Open").toLowerCase().startsWith(stFilter.toLowerCase().substring(0, 5)));
+    const myLogs = allTagLogsCache.filter(l => (l.employeeUniqueId || "").toUpperCase() === activeCrmAgent.uniqueId);
+    const callbacks = myLogs.filter(l => Boolean(l.callBackDateTime || l.callBackDisplay));
+    if (badge) badge.innerText = `${callbacks.length} Call Backs`;
 
-    if (badge) badge.innerText = `${filtered.length} Tickets`;
-
-    if (filtered.length === 0) {
-        box.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs font-bold">Koi complaint record nahi mila. Upar search bar se Mobile/Email/ID search karein.</div>`;
+    if (callbacks.length === 0) {
+        box.innerHTML = `<div class="text-center text-slate-400 py-10 text-xs font-bold space-y-1">
+            <i class="fas fa-calendar-check text-3xl text-slate-300 mb-1"></i>
+            <p>Abhi koi scheduled Call Back pending nahi hai.</p>
+            <p class="font-normal text-[11px]">Upar search box se Mobile, Email ya ID search karke customer profile open karein.</p>
+        </div>`;
         return;
     }
-    box.innerHTML = filtered.slice(0, 25).map(c => {
-        const ref = c.referenceId || c.complaintId || c.id;
-        const st = c.status || "Open";
-        const stColor = (st === "Close" || st === "Closed" || st === "Resolve" || st === "Resolved")
-            ? "bg-emerald-100 text-emerald-700"
-            : ((st === "Forward" || st === "Forwarded") ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700");
-        const cName = c.userName || c.name || c.customerName || "Customer";
-        const cMob = c.userMobile || c.mobile || "N/A";
-        const cRole = c.userRole || c.userType || c.role || "Customer";
-        const cDate = c.createdDateStr ? `${c.createdDateStr} ${c.createdTimeStr || ""}` : (c.dateStr || (c.createdAt ? new Date(c.createdAt).toLocaleString("en-GB") : ""));
-        return `<div onclick="openComplaintByRef('${esc(ref)}')" class="bg-slate-50 hover:bg-orange-50 border border-slate-200 rounded-xl p-3 cursor-pointer transition flex justify-between items-center gap-2">
-            <div class="min-w-0">
+
+    callbacks.sort((a, b) => new Date(a.callBackDateTime || 0) - new Date(b.callBackDateTime || 0));
+
+    box.innerHTML = callbacks.map(cb => {
+        const lookupKey = cb.customerMobile || cb.customerEmail || cb.customerIdentifier || "";
+        return `
+        <div onclick="openCallbackCustomer('${esc(lookupKey)}')" class="bg-indigo-50/60 hover:bg-indigo-100/80 border border-indigo-200 rounded-xl p-3 cursor-pointer transition flex justify-between items-center gap-2">
+            <div class="min-w-0 space-y-0.5">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-mono text-xs font-black text-orange-700">${esc(ref)}</span>
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded uppercase ${stColor}">${esc(st)}</span>
-                    <span class="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded uppercase">${esc(cRole)}</span>
+                    <span class="bg-indigo-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                        <i class="fas fa-phone-flip mr-1"></i>Call Back: ${esc(cb.callBackDisplay || cb.callBackDateTime)}
+                    </span>
+                    <span class="text-[10px] font-bold bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded uppercase">${esc(cb.customerRole || "Customer")}</span>
                 </div>
-                <p class="font-bold text-slate-800 text-xs sm:text-sm truncate mt-1">${esc(cName)} — ${esc(c.category || c.subject || "Complaint")}</p>
-                <p class="text-[11px] text-slate-500 truncate">📱 ${esc(cMob)} • ${esc(cDate)}</p>
+                <p class="font-black text-slate-900 text-xs sm:text-sm truncate">${esc(cb.customerName || "Customer")} • 📱 ${esc(cb.customerMobile || "N/A")}</p>
+                <p class="text-[11px] text-slate-600 truncate">Tag: <strong>${esc(cb.tag)}</strong>${cb.note ? ` — ${esc(cb.note)}` : ""}</p>
             </div>
-            <i class="fas fa-chevron-right text-slate-400"></i>
+            <span class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">Open →</span>
         </div>`;
     }).join("");
+}
+
+window.openCallbackCustomer = (key) => {
+    if (!key) return;
+    document.getElementById("crmUniversalQuery").value = key;
+    searchCrmRecord();
 };
 
 window.renderIdleVacantRooms = () => {
@@ -1974,11 +2456,6 @@ window.renderIdleVacantRooms = () => {
 };
 
 /* ================= UNIVERSAL SEARCH & PROFILE OPENER ================= */
-window.openComplaintByRef = (ref) => {
-    document.getElementById("crmUniversalQuery").value = ref;
-    searchCrmRecord();
-};
-
 window.searchCrmRecord = async () => {
     if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
         scrollToTagBox();
@@ -2199,6 +2676,7 @@ function activateCandidateContext(cand) {
 
     selectedSavedTag = "";
     document.getElementById("crmManualTagInput").value = "";
+    document.getElementById("crmCallBackDateTime").value = "";
     document.getElementById("crmTagNoteInput").value = "";
 
     renderCustomerFullWorkspace();
@@ -2767,7 +3245,7 @@ window.suggestRoomToActiveCustomer = (hId, rId) => {
     showAlert("success", "Room Suggested!", `${r.houseName} - Room ${r.roomNumber} suggestion note mein add ho gaya hai. Ab Save Tag Entry dabayein.`);
 };
 
-/* ================= COMPLAINTS: VIEW, UPDATE STATUS & RAISE NEW ================= */
+/* ================= COMPLAINTS: VIEW, UPDATE STATUS (WITH 12H AUTO-DELETE TIMESTAMP) & RAISE NEW ================= */
 window.renderCustomerComplaints = () => {
     const ctx = activeCustomerCtx;
     const box = document.getElementById("customerComplaintsList");
@@ -2789,19 +3267,29 @@ window.renderCustomerComplaints = () => {
     });
 
     if (related.length === 0) {
-        box.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500 font-semibold">Is customer ki koi complaint record nahi mili. Upar "+ Raise Ticket" se nayi complaint bana sakte hain.</div>`;
+        box.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500 font-semibold">Is customer ki koi active complaint record nahi mili. Upar "+ Raise Ticket" se nayi complaint bana sakte hain.</div>`;
         return;
     }
 
+    const nowMs = Date.now();
     box.innerHTML = related.map(c => {
         const ref = c.referenceId || c.complaintId || c.id;
         const currSt = c.status || "Open";
+        const isDone = ["close", "closed", "resolve", "resolved"].includes(currSt.toLowerCase());
+        let autoDelNote = "";
+        if (isDone) {
+            const resMs = Number(c.closedOrResolvedAtMs) || (c.updatedAt ? new Date(c.updatedAt).getTime() : nowMs);
+            const leftMs = COMPLAINT_CLOSE_TTL_MS - (nowMs - resMs);
+            autoDelNote = `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full ml-1.5">Auto-delete in ${formatRemainingDuration(leftMs)}</span>`;
+        }
+
         const dtDisplay = c.createdDateStr ? `${c.createdDateStr} ${c.createdTimeStr || ""}` : (c.dateStr ? `${c.dateStr} ${c.timeStr || ""}` : (c.createdAt ? new Date(c.createdAt).toLocaleString("en-GB") : ""));
         return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
             <div class="flex flex-wrap justify-between items-start gap-2">
                 <div>
                     <span class="font-mono text-xs font-black bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded">${esc(ref)}</span>
                     <span class="font-black text-slate-800 text-xs sm:text-sm ml-1.5">${esc(c.category || c.subject || "Support Ticket")}</span>
+                    ${autoDelNote}
                 </div>
                 <span class="text-[11px] font-mono font-bold text-slate-500">${esc(dtDisplay)}</span>
             </div>
@@ -2827,10 +3315,11 @@ window.updateCrmComplaintStatus = async (docId, ref) => {
     const newStatus = document.getElementById(`cmpStatus_${docId}`).value;
     const remark = document.getElementById(`cmpRemark_${docId}`).value.trim();
     const dt = getFormattedDateTime();
+    const isClosedOrResolved = ["close", "closed", "resolve", "resolved"].includes(newStatus.toLowerCase());
 
     showLoader("Updating Complaint Status...");
     try {
-        await updateDoc(doc(db, "complaints", docId), sanitizeFirestoreData({
+        const updatePayload = sanitizeFirestoreData({
             status: newStatus,
             crmRemark: remark,
             updatedAt: dt.iso,
@@ -2838,11 +3327,20 @@ window.updateCrmComplaintStatus = async (docId, ref) => {
             updatedTimeStr: dt.timePart,
             handledByCrmId: activeCrmAgent.uniqueId,
             handledByCrmName: activeCrmAgent.name
-        }));
+        });
+        if (isClosedOrResolved) {
+            updatePayload.closedOrResolvedAtMs = dt.ms;
+        } else {
+            updatePayload.closedOrResolvedAtMs = 0;
+        }
+
+        await updateDoc(doc(db, "complaints", docId), updatePayload);
         await syncAllCrmDatabases(false);
         renderCustomerComplaints();
         hideLoader();
-        showAlert("success", "Complaint Updated", `Ref ${ref} ka status "${newStatus}" update ho gaya hai.`);
+
+        const extraMsg = isClosedOrResolved ? " Yeh complaint 12 hours baad automatically permanently delete ho jayegi." : "";
+        showAlert("success", "Complaint Updated", `Ref ${ref} ka status "${newStatus}" update ho gaya hai.${extraMsg}`);
     } catch (e) {
         hideLoader();
         showAlert("error", "Error", e.message);
@@ -2859,6 +3357,7 @@ window.raiseComplaintFromCrm = async () => {
     const refId = "CMP-" + Math.floor(100000 + Math.random() * 900000);
     const dt = getFormattedDateTime();
     const linkedRm = activeCustomerCtx.roomRecords[0];
+    const isClosedOrResolved = ["close", "closed", "resolve", "resolved"].includes(initStatus.toLowerCase());
 
     showLoader("Generating Complaint Ticket...");
     try {
@@ -2882,9 +3381,12 @@ window.raiseComplaintFromCrm = async () => {
             subject: category,
             description: desc,
             status: initStatus,
+            closedOrResolvedAtMs: isClosedOrResolved ? dt.ms : 0,
             customerCare: "8866653002",
             raisedByCrmId: activeCrmAgent.uniqueId,
             raisedByCrmName: activeCrmAgent.name,
+            handledByCrmId: activeCrmAgent.uniqueId,
+            handledByCrmName: activeCrmAgent.name,
             createdAt: dt.iso,
             createdDateStr: dt.datePart,
             createdTimeStr: dt.timePart,
@@ -2904,7 +3406,34 @@ window.raiseComplaintFromCrm = async () => {
     }
 };
 
-/* ================= MANDATORY TAGGING SYSTEM ================= */
+/* ================= CALL BACK SCHEDULE HELPERS & MANDATORY TAGGING SYSTEM ================= */
+function toDateTimeLocalValue(dateObj) {
+    const yyyy = dateObj.getFullYear();
+    const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const dd = String(dateObj.getDate()).padStart(2, "0");
+    const hh = String(dateObj.getHours()).padStart(2, "0");
+    const min = String(dateObj.getMinutes()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+}
+
+window.setQuickCallBackOffset = (minutes) => {
+    const target = new Date(Date.now() + minutes * 60 * 1000);
+    document.getElementById("crmCallBackDateTime").value = toDateTimeLocalValue(target);
+    if (!selectedSavedTag) {
+        selectSavedCrmTag("Call Back Scheduled");
+    }
+};
+
+window.setQuickCallBackTomorrow = () => {
+    const tmrw = new Date();
+    tmrw.setDate(tmrw.getDate() + 1);
+    tmrw.setHours(11, 0, 0, 0);
+    document.getElementById("crmCallBackDateTime").value = toDateTimeLocalValue(tmrw);
+    if (!selectedSavedTag) {
+        selectSavedCrmTag("Call Back Scheduled");
+    }
+};
+
 window.selectSavedCrmTag = (tagText) => {
     selectedSavedTag = (selectedSavedTag === tagText) ? "" : tagText;
     renderPresetTagsUI();
@@ -2942,15 +3471,24 @@ window.saveMandatoryCrmTag = async () => {
     if (!activeCrmAgent || !auth.currentUser) return showAlert("error", "Session Error", "Kripya dubara CRM login karein.");
 
     const manualTag = document.getElementById("crmManualTagInput").value.trim();
-    const chosenTag = manualTag || selectedSavedTag;
+    const cbRawVal = document.getElementById("crmCallBackDateTime").value;
+    const chosenTag = manualTag || selectedSavedTag || (cbRawVal ? "Call Back Scheduled" : "");
     const note = document.getElementById("crmTagNoteInput").value.trim();
 
     if (!chosenTag) {
-        return showAlert("error", "Tag Selection Mandatory!", "Kripya upar diye gaye saved tags mein se ek select karein ya manual tag likhein.");
+        return showAlert("error", "Tag Selection Mandatory!", "Kripya upar diye gaye saved tags mein se ek select karein, manual tag likhein, ya Call Back Schedule chunein.");
+    }
+
+    let callBackDisplay = "";
+    if (cbRawVal) {
+        const cbDateObj = new Date(cbRawVal);
+        if (!isNaN(cbDateObj.getTime())) {
+            callBackDisplay = getFormattedDateTime(cbDateObj).full;
+        }
     }
 
     const dt = getFormattedDateTime();
-    showLoader("Saving Tag Entry with Date & Time...");
+    showLoader("Saving Tag & Call Back Entry...");
     try {
         const tagPayload = sanitizeFirestoreData({
             employeeDocId: auth.currentUser.uid,
@@ -2964,6 +3502,8 @@ window.saveMandatoryCrmTag = async () => {
             complaintRef: activeCustomerCtx.matchedComplaint?.referenceId || "",
             tag: chosenTag,
             isManual: Boolean(manualTag),
+            callBackDateTime: cbRawVal || "",
+            callBackDisplay: callBackDisplay,
             note: note,
             dateStr: dt.datePart,
             timeStr: dt.timePart,
@@ -2989,6 +3529,7 @@ window.saveMandatoryCrmTag = async () => {
         updateMandatoryTagUI(true);
 
         document.getElementById("crmManualTagInput").value = "";
+        document.getElementById("crmCallBackDateTime").value = "";
         document.getElementById("crmTagNoteInput").value = "";
         selectedSavedTag = "";
         renderPresetTagsUI();
@@ -2996,7 +3537,8 @@ window.saveMandatoryCrmTag = async () => {
         await syncAllCrmDatabases(false);
         renderCustomerTagHistory();
         hideLoader();
-        showAlert("success", "Tag Saved!", `"${chosenTag}" entry ${dt.datePart} (${dt.timePart}) ke saath save ho gayi.`);
+        const cbMsg = callBackDisplay ? ` (Call Back: ${callBackDisplay})` : "";
+        showAlert("success", "Tag Saved!", `"${chosenTag}" entry ${dt.datePart} (${dt.timePart})${cbMsg} ke saath save ho gayi. (10-day validity)`);
     } catch (e) {
         hideLoader();
         showAlert("error", "Tag Save Error", e.message);
@@ -3015,16 +3557,19 @@ function renderCustomerTagHistory() {
     );
 
     if (logs.length === 0) {
-        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Is customer par abhi koi purani tag entry nahi hai.</p>`;
+        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Is customer par abhi koi active tag entry nahi hai.</p>`;
         return;
     }
 
     list.innerHTML = logs.map(l => `
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-col sm:flex-row justify-between sm:items-center gap-1">
-            <div>
-                <span class="bg-orange-600 text-white font-black px-2 py-0.5 rounded text-[11px]">${esc(l.tag || "Tag")}</span>
-                <span class="text-slate-700 font-bold ml-1.5">by ${esc(l.employeeName || "Agent")} (${esc(l.employeeUniqueId || "")})</span>
-                ${l.note ? `<p class="text-slate-500 mt-1">${esc(l.note)}</p>` : ""}
+            <div class="space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="bg-orange-600 text-white font-black px-2 py-0.5 rounded text-[11px]">${esc(l.tag || "Tag")}</span>
+                    ${l.callBackDisplay ? `<span class="bg-indigo-600 text-white font-black px-2 py-0.5 rounded text-[10px]">Call Back: ${esc(l.callBackDisplay)}</span>` : ""}
+                    <span class="text-slate-700 font-bold">by ${esc(l.employeeName || "Agent")} (${esc(l.employeeUniqueId || "")})</span>
+                </div>
+                ${l.note ? `<p class="text-slate-500">${esc(l.note)}</p>` : ""}
             </div>
             <span class="font-mono font-bold text-slate-600 text-[11px] shrink-0">${esc(l.dateStr || "")} • ${esc(l.timeStr || "")}</span>
         </div>
@@ -3040,12 +3585,13 @@ window.attemptCloseCustomerWorkspace = () => {
     document.getElementById("crmCustomerWorkspace").classList.add("hidden");
     document.getElementById("topCustomerQuickControls").classList.add("hidden");
     document.getElementById("crmIdleQueueView").classList.remove("hidden");
+    renderAgentScheduledCallbacks();
 };
 
 /* ================= AUTO-RESTORE AUTHENTICATED CRM SESSION ON REFRESH ================= */
 (async function restoreSession() {
     await auth.authStateReady();
-    if (!auth.currentUser) {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) {
         sessionStorage.removeItem("rentEasyCrmAgent");
         localStorage.removeItem("rentEasyCrmVerifiedAgent");
         return;
