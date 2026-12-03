@@ -65,16 +65,16 @@
         </div>
 
         <h3 id="callAgentTitle" class="text-xl font-black tracking-tight">Customer Care Desk</h3>
-        <p id="callStatusSubtitle" class="text-xs text-emerald-300 font-bold mt-1">Checking audio hardware...</p>
+        <p id="callStatusSubtitle" class="text-xs text-emerald-300 font-bold mt-1">Rent Easy team member se connect kar rahe hain...</p>
 
         <!-- Ringing Progress / Timer Pill -->
         <div class="mt-4 bg-slate-800/90 border border-slate-700 rounded-2xl py-2.5 px-4 inline-flex items-center gap-2">
             <i class="far fa-clock text-amber-400 text-xs"></i>
-            <span id="callTimerText" class="font-mono text-sm font-black text-white">00:00</span>
+            <span id="callTimerText" class="font-mono text-sm font-black text-white">03:00</span>
         </div>
 
         <p id="callRoutingHint" class="text-[11px] text-slate-400 mt-3 leading-relaxed">
-            Available agent ko 4.5 sec ring jayegi; pick na hone par automatically next free agent ko transfer hogi.
+            Rent Easy team member se connect kar rahe hain, call par bane rahein. Pratyek available agent ko 3 minute ring jayegi.
         </p>
 
         <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
@@ -104,13 +104,11 @@
             Aapke PC par Mic ya Headphone connect nahi mila. Apne mobile se yeh QR code scan karein — direct voice call lag jayegi.
         </p>
 
-        <!-- Hardware Check Status Strip -->
         <div class="grid grid-cols-2 gap-2 my-3 text-[11px] font-bold">
             <div id="pcMicStatusBadge" class="bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl">Mic: Not Found</div>
             <div id="pcHeadphoneStatusBadge" class="bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl">Headphone: Not Found</div>
         </div>
 
-        <!-- Dynamic QR Code Container -->
         <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center my-3">
             <div id="pcCallQrBox" class="bg-white p-2.5 rounded-xl shadow-sm"></div>
             <p class="text-[10px] font-bold text-slate-500 mt-2">Camera ya Google Lens se Scan Karein</p>
@@ -130,7 +128,6 @@
 <!-- ================= 1. USERS LOGIN PORTAL (RENTAL & ROOM OWNER AUTO-DETECT) ================= -->
 <div id="loginPortalView" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-        <!-- Top Brand Banner -->
         <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white text-center relative overflow-hidden">
             <div class="absolute -right-5 -top-5 opacity-15 pointer-events-none"><i class="fas fa-headset text-8xl"></i></div>
             <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm mb-2 border border-white/30">
@@ -146,13 +143,11 @@
                 <span>Apni already generated <strong>Room Owner ID</strong> (e.g. <code class="bg-white px-1 rounded font-mono">RE-OWN-XXXXXX</code>) ya <strong>Rental Unit ID</strong> (e.g. <code class="bg-white px-1 rounded font-mono">GH-RAHU-302</code>) daalein — system automatic detect karke login kar dega.</span>
             </div>
 
-            <!-- Sub-toggle: Generated ID Login vs Email Login -->
             <div class="flex gap-2 mb-4">
                 <button id="subBtnIdLogin" onclick="switchUserSubLogin('id')" class="flex-1 py-2.5 rounded-xl text-xs font-black border-2 border-blue-600 bg-blue-50 text-blue-700">Generated ID Se Login</button>
                 <button id="subBtnEmailLogin" onclick="switchUserSubLogin('email')" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600">Email / Password</button>
             </div>
 
-            <!-- Sub-panel A: Generated ID Auto-Detect Login -->
             <div id="userIdLoginBox">
                 <label class="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">Rental ID ya Room Owner ID *</label>
                 <div class="relative mb-3">
@@ -165,7 +160,6 @@
                 </button>
             </div>
 
-            <!-- Sub-panel B: Email & Password Login -->
             <div id="userEmailLoginBox" class="hidden">
                 <label class="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">Registered Email ID *</label>
                 <input type="email" id="loginUserEmail" placeholder="Email ID" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm mb-3 outline-none focus:border-blue-500">
@@ -176,7 +170,6 @@
                 </button>
             </div>
 
-            <!-- Customer Care Helpline Footer (Direct Web Call + Helpline) -->
             <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl">
                 <div>
                     <p class="text-[10px] font-black text-slate-400 uppercase">Customer Care Desk</p>
@@ -192,7 +185,6 @@
 
 <!-- ================= 2. USER INTERFACE (RENTAL & ROOM OWNER SEPARATE PORTAL) ================= -->
 <div id="userPortalView" class="hidden min-h-screen flex flex-col">
-    <!-- Header -->
     <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-4 py-3.5 sticky top-0 z-40 shadow-md">
         <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -219,7 +211,6 @@
     </header>
 
     <main class="max-w-4xl w-full mx-auto p-3 sm:p-5 space-y-5 flex-1 pb-16">
-        <!-- HOME PAGE CARD 1: AUTO-DETECTED PROFILE & LINKED ROOM/PROPERTY DETAILS -->
         <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 text-white p-5 relative overflow-hidden">
                 <div class="absolute -right-6 -bottom-6 opacity-10 pointer-events-none"><i class="fas fa-id-card text-9xl"></i></div>
@@ -242,12 +233,9 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Linked Room / Property Details Section -->
             <div id="linkedPropertyContainer" class="p-4 sm:p-5 bg-slate-50 border-t border-slate-100"></div>
         </section>
 
-        <!-- HOME PAGE CARD 2: CUSTOMER CARE LIVE AUDIO CALL & HELPLINE BANNER -->
         <section class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 text-xl">
@@ -269,7 +257,6 @@
             </div>
         </section>
 
-        <!-- HOME PAGE CARD 3: RAISE NEW COMPLAINT (AUTO-FILLED + MULTI-ISSUE CATEGORY SELECTOR) -->
         <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
                 <div>
@@ -281,7 +268,6 @@
                 <span class="text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full uppercase">Auto-Filled</span>
             </div>
 
-            <!-- Auto-Filled Read-Only Summary Strip -->
             <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase">User Type</p>
@@ -301,67 +287,29 @@
                 </div>
             </div>
 
-            <!-- Optional Room Selector (if multiple rooms linked) -->
             <div id="complaintRoomSelectWrap" class="hidden mb-4">
                 <label class="block text-xs font-black text-slate-600 uppercase tracking-wider mb-1.5">Select House / Room (Optional)</label>
                 <select id="complaintRoomSelect" onchange="onComplaintRoomChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-800 outline-none focus:border-blue-500"></select>
             </div>
 
-            <!-- Multi-Issue Category Selector -->
             <div class="mb-4">
                 <div class="flex justify-between items-center mb-2">
                     <label class="block text-xs font-black text-slate-600 uppercase tracking-wider">Select Issue Category *</label>
                     <span id="selectedCategoryTag" class="text-[11px] font-black text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">Payment Issue</span>
                 </div>
                 <div id="categoryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    <button type="button" class="cat-card active" onclick="selectComplaintCategory('Payment Issue', this)">
-                        <i class="fas fa-wallet cat-icon text-blue-600 w-4 text-center"></i>
-                        <span>Payment Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Website Detail Issue', this)">
-                        <i class="fas fa-globe cat-icon text-indigo-600 w-4 text-center"></i>
-                        <span>Website Detail Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Rent / Billing & Penalty Issue', this)">
-                        <i class="fas fa-file-invoice-dollar cat-icon text-emerald-600 w-4 text-center"></i>
-                        <span>Rent / Billing Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Deposit / Wallet / Plan Issue', this)">
-                        <i class="fas fa-vault cat-icon text-amber-600 w-4 text-center"></i>
-                        <span>Deposit / Plan Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Electricity / Meter Reading Issue', this)">
-                        <i class="fas fa-bolt cat-icon text-yellow-500 w-4 text-center"></i>
-                        <span>Electricity / Meter Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Water / Plumbing Issue', this)">
-                        <i class="fas fa-faucet-drip cat-icon text-cyan-600 w-4 text-center"></i>
-                        <span>Water / Plumbing Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room / Property Maintenance', this)">
-                        <i class="fas fa-screwdriver-wrench cat-icon text-orange-600 w-4 text-center"></i>
-                        <span>Room Maintenance</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room ID Link / Unlink Issue', this)">
-                        <i class="fas fa-link-slash cat-icon text-purple-600 w-4 text-center"></i>
-                        <span>Room ID Link / Unlink</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Login / Account Access Issue', this)">
-                        <i class="fas fa-user-lock cat-icon text-rose-600 w-4 text-center"></i>
-                        <span>Login / Account Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Map Location / Address Issue', this)">
-                        <i class="fas fa-map-location-dot cat-icon text-red-600 w-4 text-center"></i>
-                        <span>Map / Address Issue</span>
-                    </button>
-                    <button type="button" class="cat-card" onclick="selectComplaintCategory('PDF Invoice / Receipt Issue', this)">
-                        <i class="fas fa-file-pdf cat-icon text-red-500 w-4 text-center"></i>
-                        <span>Invoice / Receipt Issue</span>
-                    </button>
-                    <button type="button" class="cat-card border-dashed border-slate-300" onclick="selectComplaintCategory('Another Issue (Not Confirm)', this)">
-                        <i class="fas fa-circle-question cat-icon text-slate-500 w-4 text-center"></i>
-                        <span>Another Issue (Not Confirm)</span>
-                    </button>
+                    <button type="button" class="cat-card active" onclick="selectComplaintCategory('Payment Issue', this)"><i class="fas fa-wallet cat-icon text-blue-600 w-4 text-center"></i><span>Payment Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Website Detail Issue', this)"><i class="fas fa-globe cat-icon text-indigo-600 w-4 text-center"></i><span>Website Detail Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Rent / Billing & Penalty Issue', this)"><i class="fas fa-file-invoice-dollar cat-icon text-emerald-600 w-4 text-center"></i><span>Rent / Billing Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Deposit / Wallet / Plan Issue', this)"><i class="fas fa-vault cat-icon text-amber-600 w-4 text-center"></i><span>Deposit / Plan Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Electricity / Meter Reading Issue', this)"><i class="fas fa-bolt cat-icon text-yellow-500 w-4 text-center"></i><span>Electricity / Meter Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Water / Plumbing Issue', this)"><i class="fas fa-faucet-drip cat-icon text-cyan-600 w-4 text-center"></i><span>Water / Plumbing Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room / Property Maintenance', this)"><i class="fas fa-screwdriver-wrench cat-icon text-orange-600 w-4 text-center"></i><span>Room Maintenance</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room ID Link / Unlink Issue', this)"><i class="fas fa-link-slash cat-icon text-purple-600 w-4 text-center"></i><span>Room ID Link / Unlink</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Login / Account Access Issue', this)"><i class="fas fa-user-lock cat-icon text-rose-600 w-4 text-center"></i><span>Login / Account Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Map Location / Address Issue', this)"><i class="fas fa-map-location-dot cat-icon text-red-600 w-4 text-center"></i><span>Map / Address Issue</span></button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('PDF Invoice / Receipt Issue', this)"><i class="fas fa-file-pdf cat-icon text-red-500 w-4 text-center"></i><span>Invoice / Receipt Issue</span></button>
+                    <button type="button" class="cat-card border-dashed border-slate-300" onclick="selectComplaintCategory('Another Issue (Not Confirm)', this)"><i class="fas fa-circle-question cat-icon text-slate-500 w-4 text-center"></i><span>Another Issue (Not Confirm)</span></button>
                 </div>
             </div>
 
@@ -375,7 +323,6 @@
             </button>
         </section>
 
-        <!-- HOME PAGE CARD 4: MY COMPLAINTS & LIVE STATUS TRACKER -->
         <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
                 <div>
@@ -389,7 +336,6 @@
                 </div>
             </div>
 
-            <!-- Status Filter Tabs -->
             <div class="flex gap-1.5 overflow-x-auto scrollbar-hide pb-3 mb-3">
                 <button onclick="setUserStatusFilter('All', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-900 text-white">All</button>
                 <button onclick="setUserStatusFilter('Open', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Open</button>
@@ -438,7 +384,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -452,6 +398,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+/* ================= CALL RING DURATION = 3 MINUTES (180,000 ms) ================= */
+const AGENT_RING_DURATION_MS = 3 * 60 * 1000;
 
 /* ================= STATE ================= */
 let userSession = null;
@@ -467,9 +416,35 @@ let callerMediaCall = null;
 let activeCallId = null;
 let activeCallUnsub = null;
 let sequentialTransferTimer = null;
+let ringCountdownInterval = null;
 let callDurationInterval = null;
 let callSeconds = 0;
 let isCallerMicMuted = false;
+
+/* ================= HINDI IVR SPEECH ENGINE ================= */
+function speakHindiIvr(text, onDoneCb) {
+    try {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'hi-IN';
+            utter.rate = 0.96;
+            utter.pitch = 1.0;
+            let done = false;
+            const finishOnce = () => {
+                if (done) return;
+                done = true;
+                if (onDoneCb) onDoneCb();
+            };
+            utter.onend = finishOnce;
+            utter.onerror = finishOnce;
+            window.speechSynthesis.speak(utter);
+            setTimeout(finishOnce, 4500);
+            return;
+        }
+    } catch (e) {}
+    if (onDoneCb) setTimeout(onDoneCb, 2500);
+}
 
 /* ================= UI HELPERS ================= */
 window.showLoader = (txt = 'Loading...') => {
@@ -633,7 +608,45 @@ window.closePcQrModal = () => {
     document.getElementById('pcQrCallModal').classList.add('hidden');
 };
 
-/* ================= GOOGLE MEET STYLE AUDIO CALL ENGINE (4.5 SEC SEQUENTIAL ROUTING) ================= */
+/* ================= AUTO-SCHEDULE CALL BACK WHEN NO AGENT AVAILABLE ================= */
+async function scheduleAutomaticCallBackForCaller(reasonLabel) {
+    const nowObj = getFormattedNow();
+    const cbDate = new Date(Date.now() + 30 * 60 * 1000); // +30 mins suggested callback
+    const cbDisplay = `${cbDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${cbDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+
+    const callerName = userSession?.name || 'Guest Customer';
+    const callerRole = userSession?.role === 'owner' ? 'Room Owner' : (userSession?.role === 'rental' ? 'Rental' : 'Guest');
+    const callerMobile = userSession?.mobile || '';
+    const callerEmail = userSession?.email || '';
+    const callerId = userSession?.generatedId || 'GUEST-CALLER';
+
+    try {
+        await addDoc(collection(db, 'crm_tags'), {
+            employeeDocId: '',
+            employeeUniqueId: 'AUTO-CALLBACK',
+            employeeName: 'Auto Callback System',
+            customerName: callerName,
+            customerRole: callerRole,
+            customerMobile: callerMobile,
+            customerEmail: callerEmail,
+            customerIdentifier: callerMobile || callerEmail || callerId,
+            complaintRef: '',
+            tag: 'Call Back Scheduled',
+            isManual: false,
+            callBackDateTime: cbDate.toISOString(),
+            callBackDisplay: cbDisplay,
+            note: `Auto-scheduled (${reasonLabel}) — Agent not available during call`,
+            dateStr: nowObj.dateStr,
+            timeStr: nowObj.timeStr,
+            createdAt: nowObj.iso,
+            createdAtMs: Date.now()
+        });
+    } catch (e) {
+        console.warn('Auto callback save note:', e);
+    }
+}
+
+/* ================= GOOGLE MEET STYLE AUDIO CALL ENGINE (3-MIN RING + HINDI IVR) ================= */
 window.initiateSupportWebCall = async (fromRetryBtn = false) => {
     if (activeCallId) return;
     closePcQrModal();
@@ -656,10 +669,14 @@ window.initiateSupportWebCall = async (fromRetryBtn = false) => {
     document.getElementById('btnToggleCallerMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
 
     document.getElementById('callDeviceTag').innerText = hw.isMobile ? 'Mobile Voice' : 'PC Headset Voice';
-    document.getElementById('callAgentTitle').innerText = 'Customer Care Desk';
-    document.getElementById('callStatusSubtitle').innerText = 'Connecting audio line...';
-    document.getElementById('callTimerText').innerText = '00:00';
+    document.getElementById('callAgentTitle').innerText = 'Rent Easy Support';
+    document.getElementById('callStatusSubtitle').innerText = 'Rent Easy team member se connect kar rahe hain...';
+    document.getElementById('callTimerText').innerText = '03:00';
+    document.getElementById('callRoutingHint').innerText = 'Rent Easy team member se connect kar rahe hain, call par bane rahein.';
     document.getElementById('liveWebCallModal').classList.remove('hidden');
+
+    // Speak Hindi IVR on call start
+    speakHindiIvr('Rent Easy team member se connect kar rahe hain, call par bane rahein.');
 
     const randSuffix = Math.floor(1000 + Math.random() * 9000);
     const myPeerId = `re-caller-${Date.now()}-${randSuffix}`;
@@ -716,6 +733,7 @@ async function createCallSessionAndRouteSequentially(callerPeerId) {
         targetAgentPeerId: '',
         triedAgents: [],
         ringStartedAt: Date.now(),
+        ringDurationMs: AGENT_RING_DURATION_MS,
         answeredByAgentId: '',
         answeredByAgentName: '',
         createdAt: nowObj.iso,
@@ -730,26 +748,26 @@ async function createCallSessionAndRouteSequentially(callerPeerId) {
         return showAlert('error', 'Call Setup Error', 'Call session create nahi ho paya: ' + e.message);
     }
 
-    // Watch call_sessions doc for agent acceptance, skip, or termination
     activeCallUnsub = onSnapshot(doc(db, 'call_sessions', callId), (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
 
         if (data.status === 'connected') {
-            if (sequentialTransferTimer) {
-                clearTimeout(sequentialTransferTimer);
-                sequentialTransferTimer = null;
-            }
+            clearRingTimersOnly();
             document.getElementById('callAgentTitle').innerText = data.answeredByAgentName || 'Support Agent';
             document.getElementById('callStatusSubtitle').innerText = `Connected (${data.answeredByAgentId || 'CRM'}) • Live Audio`;
-            document.getElementById('callRoutingHint').innerText = 'Aapki account details CRM desk par open ho chuki hain.';
+            document.getElementById('callRoutingHint').innerText = 'Aapki call agent se connect ho gayi hai.';
             startCallTimer();
         } else if (data.status === 'skipped') {
-            if (sequentialTransferTimer) {
-                clearTimeout(sequentialTransferTimer);
-                sequentialTransferTimer = null;
-            }
+            clearRingTimersOnly();
             routeToNextAvailableAgent(callId, data.triedAgents || []);
+        } else if (data.status === 'ivr_transfer_end' || data.status === 'ivr_not_response') {
+            clearRingTimersOnly();
+            const ivrText = data.ivrMessage || 'Humein call karne ke liye dhanyavaad.';
+            document.getElementById('callStatusSubtitle').innerText = ivrText;
+            speakHindiIvr(ivrText, () => {
+                endWebSupportCall('ivr_ended', false);
+            });
         } else if (data.status === 'ended' || data.status === 'rejected') {
             endWebSupportCall('ended_by_agent', false);
         }
@@ -758,10 +776,31 @@ async function createCallSessionAndRouteSequentially(callerPeerId) {
     await routeToNextAvailableAgent(callId, []);
 }
 
+function clearRingTimersOnly() {
+    if (sequentialTransferTimer) {
+        clearTimeout(sequentialTransferTimer);
+        sequentialTransferTimer = null;
+    }
+    if (ringCountdownInterval) {
+        clearInterval(ringCountdownInterval);
+        ringCountdownInterval = null;
+    }
+}
+
+function startThreeMinuteRingCountdown(startMs) {
+    if (ringCountdownInterval) clearInterval(ringCountdownInterval);
+    ringCountdownInterval = setInterval(() => {
+        const leftMs = Math.max(0, AGENT_RING_DURATION_MS - (Date.now() - startMs));
+        const totalSec = Math.ceil(leftMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        document.getElementById('callTimerText').innerText = `${mm}:${ss}`;
+    }, 250);
+}
+
 async function routeToNextAvailableAgent(callId, triedList) {
     if (!activeCallId || activeCallId !== callId) return;
 
-    // Fetch all currently online & available CRM agents (read is public, write is restricted to CRM agents only)
     let availableAgents = [];
     try {
         const snap = await getDocs(query(collection(db, 'call_agents'), where('status', '==', 'available')));
@@ -779,49 +818,63 @@ async function routeToNextAvailableAgent(callId, triedList) {
     }
 
     if (availableAgents.length === 0) {
-        const msg = triedList.length === 0
-            ? 'Abhi koi bhi CRM agent call dialer par online/available nahi hai. Kripya neeche complaint submit karein ya thodi der baad call karein.'
-            : 'Sabhi available agents ko ring kiya gaya par abhi koi free nahi hai. Aapki call missed log ho gayi hai, agent jald call back karega.';
+        clearRingTimersOnly();
+        const reasonLabel = triedList.length === 0 ? 'Not Available Agent' : 'No Answer After 3 Min Ring';
+        await scheduleAutomaticCallBackForCaller(reasonLabel);
+
         try {
             await updateDoc(doc(db, 'call_sessions', callId), {
-                status: triedList.length === 0 ? 'no_agents' : 'missed',
+                status: 'not_available_agent',
                 targetAgentId: '',
                 endedAt: new Date().toISOString()
             });
         } catch (e) {}
-        await endWebSupportCall('no_answer', false);
-        return showAlert('error', 'Agents Unavailable', msg);
+
+        const spokenMsg = 'Aapki call schedule ki gai hai, aapko call aa jayega, aap dobara call bhi kar sakte hain.';
+        document.getElementById('callStatusSubtitle').innerText = 'Not Available Agent • Call Scheduled';
+        await endWebSupportCall('not_available_agent', false);
+
+        speakHindiIvr(spokenMsg);
+        return showAlert(
+            'error',
+            'Not Available Agent',
+            'Not Available Agent: Aapki call schedule ki gai hai, aapko call aa jayega. Aap dobara isi website se call bhi kar sakte hain.'
+        );
     }
 
     const nextAgent = availableAgents[0];
     const updatedTried = [...triedList, nextAgent.agentUniqueId];
+    const ringStart = Date.now();
 
     document.getElementById('callAgentTitle').innerText = nextAgent.agentName || 'Support Agent';
-    document.getElementById('callStatusSubtitle').innerText = `Ringing ${nextAgent.agentName} (${updatedTried.length})...`;
+    document.getElementById('callStatusSubtitle').innerText = `Rent Easy team member se connect kar rahe hain (${nextAgent.agentUniqueId})...`;
+    document.getElementById('callRoutingHint').innerText = 'Rent Easy team member se connect kar rahe hain, call par bane rahein.';
+    startThreeMinuteRingCountdown(ringStart);
 
     try {
-        // Signal target agent via call_sessions (Agent Dialer updates its own call_agents doc via authenticated session)
         await updateDoc(doc(db, 'call_sessions', callId), {
             status: 'ringing',
             targetAgentId: nextAgent.agentUniqueId,
             targetAgentName: nextAgent.agentName || 'Agent',
             targetAgentPeerId: nextAgent.peerId,
             triedAgents: updatedTried,
-            ringStartedAt: Date.now()
+            ringStartedAt: ringStart,
+            ringDurationMs: AGENT_RING_DURATION_MS
         });
     } catch (e) {
         return routeToNextAvailableAgent(callId, updatedTried);
     }
 
-    // Wait 4.5 seconds; if not answered, auto-transfer to next available agent
+    // Ring for 3 minutes (180,000 ms) before transferring to next available agent
     sequentialTransferTimer = setTimeout(() => {
         routeToNextAvailableAgent(callId, updatedTried);
-    }, 4500);
+    }, AGENT_RING_DURATION_MS);
 }
 
 function startCallTimer() {
     if (callDurationInterval) return;
     callSeconds = 0;
+    document.getElementById('callTimerText').innerText = '00:00';
     callDurationInterval = setInterval(() => {
         callSeconds++;
         const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
@@ -849,10 +902,7 @@ window.endWebSupportCall = async (reason = 'ended_by_caller', updateDocFlag = tr
     const closingCallId = activeCallId;
     activeCallId = null;
 
-    if (sequentialTransferTimer) {
-        clearTimeout(sequentialTransferTimer);
-        sequentialTransferTimer = null;
-    }
+    clearRingTimersOnly();
     if (callDurationInterval) {
         clearInterval(callDurationInterval);
         callDurationInterval = null;
