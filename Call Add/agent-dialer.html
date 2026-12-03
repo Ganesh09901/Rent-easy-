@@ -168,7 +168,7 @@
                             <span id="agentMuteText">Mute Mic</span>
                         </button>
 
-                        <button type="button" id="btnIvrTransferActive" onclick="triggerIvrCallTransferAndEnd('active_transfer')" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/50 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg">
+                        <button type="button" id="btnIvrTransferActive" onclick="triggerIvrCallTransferAndEnd()" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/50 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg">
                             <i class="fas fa-share-nodes"></i>
                             <span>Call Transfer (IVR)</span>
                         </button>
@@ -186,14 +186,13 @@
                 </div>
                 <h3 class="text-base font-black text-slate-200">Waiting for Customer Support Calls</h3>
                 <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                    Customer call karne par unhe IVR sunayi dega: <em>"Rent Easy mein aapka call connect kiya ja raha hai, kripya call par bane rahein"</em> aur available agent ko <strong>3 minute</strong> tak ring jayegi.
+                    Customer call karne par unhe IVR sunayi dega: <em>"Rent Easy team member se connect kar rahe hain, call par bane rahein"</em> aur available agent ko <strong>3 minute</strong> tak ring jayegi.
                 </p>
             </div>
         </div>
 
         <!-- RIGHT SIDEBAR: ONLINE TEAM STATUS & 5-DAY CALL LOGS -->
         <div class="lg:col-span-5 space-y-4">
-            <!-- Live Online CRM Agents Box -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">
@@ -204,7 +203,6 @@
                 <div id="liveTeamAgentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
             </div>
 
-            <!-- Recent Handled Calls Log (Auto-Deletes after 5 Days) -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
                 <div class="flex items-center justify-between mb-1">
                     <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">
@@ -219,7 +217,7 @@
     </main>
 </div>
 
-<!-- ================= INCOMING CALL POPUP MODAL (3-MINUTE RING + IVR NOT RESPONSE TRANSFER) ================= -->
+<!-- ================= INCOMING CALL POPUP MODAL (3-MINUTE RING + IVR NOT RESPONSE) ================= -->
 <div id="incomingCallModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99995;">
     <div class="bg-slate-900 border-2 border-orange-500 rounded-3xl p-6 w-full max-w-sm modal-content shadow-2xl text-center">
         <div class="flex items-center justify-between text-[11px] font-black text-orange-400 mb-3">
@@ -227,7 +225,6 @@
             <span id="incomingCountdownText" class="bg-orange-500/20 border border-orange-500/40 px-2.5 py-0.5 rounded-full font-mono">03:00</span>
         </div>
 
-        <!-- 3-Minute (180s) Countdown Progress Bar -->
         <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
             <div id="incomingProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-orange-500 transition-all duration-200" style="width: 100%;"></div>
         </div>
@@ -256,7 +253,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -272,11 +269,9 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 await setPersistence(auth, browserLocalPersistence);
 
-/* ================= RETENTION & RING CONSTANTS ================= */
-const RING_TIMEOUT_MS = 3 * 60 * 1000;                  // 3 Minutes (180 seconds) per agent
-const FIVE_DAYS_TTL_MS = 5 * 24 * 60 * 60 * 1000;       // 5 Days auto-delete for call history & recordings
+const RING_TIMEOUT_MS = 3 * 60 * 1000;
+const FIVE_DAYS_TTL_MS = 5 * 24 * 60 * 60 * 1000;
 
-/* ================= DIALER, WEBRTC & RECORDER STATE ================= */
 let verifiedAgent = null;
 let isDialerOnline = false;
 let agentPeer = null;
@@ -285,7 +280,6 @@ let activeMediaCall = null;
 let activeConnectedCall = null;
 let incomingRingingCall = null;
 
-// 2-Way Call Recording State
 let recordingAudioCtx = null;
 let mediaRecorderInstance = null;
 let recordedAudioChunks = [];
@@ -305,7 +299,6 @@ let unsubActiveCallDoc = null;
 let unsubTeamAgents = null;
 let unsubMyCallLogs = null;
 
-/* ================= HINDI IVR SPEECH & RINGTONE ENGINE ================= */
 let ringtoneAudioCtx = null;
 let ringtoneLoopTimer = null;
 
@@ -326,7 +319,7 @@ function speakHindiIvr(text, onDoneCb) {
             utter.onend = finishOnce;
             utter.onerror = finishOnce;
             window.speechSynthesis.speak(utter);
-            setTimeout(finishOnce, 4200);
+            setTimeout(finishOnce, 4500);
             return;
         }
     } catch (e) {}
@@ -382,15 +375,13 @@ function stopIncomingRingtone() {
 
 window.testSpeakerAndRingtone = () => {
     playSingleRingBurst();
-    speakHindiIvr("Rent Easy mein aapka call connect kiya ja raha hai, kripya call par bane rahein.");
+    speakHindiIvr("Rent Easy team member se connect kar rahe hain, call par bane rahein.");
 };
 
-/* ================= 5-DAY AUTO-DELETE ENGINE FOR CALL HISTORY & RECORDINGS ================= */
 async function cleanupExpiredCallData() {
     if (!auth.currentUser || auth.currentUser.isAnonymous) return;
     const nowMs = Date.now();
 
-    // 1. Delete Call History older than 5 days
     try {
         const histSnap = await getDocs(collection(db, "crm_call_history"));
         const delHist = [];
@@ -404,7 +395,6 @@ async function cleanupExpiredCallData() {
         if (delHist.length > 0) await Promise.all(delHist);
     } catch (e) {}
 
-    // 2. Delete Call Recordings older than 5 days
     try {
         const recSnap = await getDocs(collection(db, "crm_call_recordings"));
         const delRec = [];
@@ -425,7 +415,6 @@ setInterval(() => {
     }
 }, 5 * 60 * 1000);
 
-/* ================= 2-WAY CALL AUDIO RECORDER ================= */
 function startTwoWayCallRecording(localStream, remoteStream) {
     stopTwoWayCallRecording();
     recordedAudioChunks = [];
@@ -487,7 +476,6 @@ function stopTwoWayCallRecording() {
                     try { recordingAudioCtx.close(); } catch (e) {}
                     recordingAudioCtx = null;
                 }
-                // Guard Firestore 1MB document limit (~720KB max base64)
                 if (blob.size === 0 || blob.size > 700000) {
                     return resolve("");
                 }
@@ -508,7 +496,6 @@ function stopTwoWayCallRecording() {
     });
 }
 
-/* ================= HELPERS ================= */
 function esc(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -542,7 +529,6 @@ function lockDialer(reason) {
     document.getElementById("dialerLockedScreen").classList.remove("hidden");
 }
 
-/* ================= 1. VERIFY REAL AUTHENTICATED CRM LOGIN GATE (NO ANONYMOUS AUTH) ================= */
 async function verifyCrmAccessAndBoot() {
     showLoader("Verifying Authenticated CRM Login...");
     try {
@@ -621,7 +607,6 @@ async function verifyCrmAccessAndBoot() {
     }
 }
 
-/* ================= 2. REALTIME WATCHERS (CRM LOCK + INCOMING CALLS + TEAM + 5-DAY LOGS) ================= */
 function attachRealtimeWatchers() {
     if (!verifiedAgent) return;
 
@@ -695,7 +680,6 @@ function attachRealtimeWatchers() {
     });
 }
 
-/* ================= 3. ONLINE / OFFLINE & PEERJS AUDIO LINE ================= */
 window.toggleAgentOnlineState = async () => {
     if (isDialerOnline) {
         if (activeConnectedCall) {
@@ -838,7 +822,6 @@ window.addEventListener("beforeunload", () => {
     }
 });
 
-/* ================= 4. INCOMING CALL POPUP (3-MINUTE RING + IVR NOT RESPONSE) ================= */
 async function showIncomingCallPopup(callObj) {
     if (incomingRingingCall && incomingRingingCall.callId === callObj.callId) return;
     incomingRingingCall = callObj;
@@ -864,7 +847,7 @@ async function showIncomingCallPopup(callObj) {
 
     if (incomingRingProgressTimer) clearInterval(incomingRingProgressTimer);
     const startMs = Number(callObj.ringStartedAt) || Date.now();
-    const totalMs = Number(callObj.ringDurationMs) || RING_TIMEOUT_MS; // 3 Minutes (180,000 ms)
+    const totalMs = Number(callObj.ringDurationMs) || RING_TIMEOUT_MS;
 
     incomingRingProgressTimer = setInterval(() => {
         const elapsed = Date.now() - startMs;
@@ -903,7 +886,6 @@ async function hideIncomingCallPopup(resetToAvailable = true) {
     }
 }
 
-/* IVR NOT RESPONSE CALL: Plays "Humein call karne ke liye dhanyavaad" & auto-cuts/transfers */
 window.triggerIvrNotResponseTransfer = async () => {
     const callObj = incomingRingingCall;
     await hideIncomingCallPopup(true);
@@ -914,7 +896,7 @@ window.triggerIvrNotResponseTransfer = async () => {
     try {
         await updateDoc(doc(db, "call_sessions", callObj.callId), {
             status: "ivr_not_response",
-            ivrMessage: "Humein call karne ke liye dhanyavaad",
+            ivrMessage: "Humein call karne ke liye dhanyavaad.",
             ivrTriggeredByAgentId: verifiedAgent.uniqueId,
             ivrTriggeredByAgentName: verifiedAgent.name,
             targetAgentId: "",
@@ -923,7 +905,6 @@ window.triggerIvrNotResponseTransfer = async () => {
     } catch (e) {}
 };
 
-/* ================= 5. ANSWER CALL & 2-WAY AUDIO RECORDING ================= */
 window.acceptIncomingCall = async () => {
     const callObj = incomingRingingCall;
     if (!callObj || !verifiedAgent || !agentPeer || !agentLocalStream) return;
@@ -958,7 +939,6 @@ window.acceptIncomingCall = async () => {
             audioEl.srcObject = remoteCallerStream;
             audioEl.play().catch(() => {});
 
-            // Start 2-way audio recording (Agent Mic + Customer Voice)
             startTwoWayCallRecording(agentLocalStream, remoteCallerStream);
         });
 
@@ -1022,7 +1002,6 @@ window.toggleAgentMicMute = () => {
     }
 };
 
-/* IVR CALL TRANSFER ON ACTIVE CALL: Plays "Humein call karne ke liye dhanyavaad" and auto-cuts */
 window.triggerIvrCallTransferAndEnd = async () => {
     if (!activeConnectedCall || isIvrEndingInProgress) return;
     isIvrEndingInProgress = true;
@@ -1036,7 +1015,7 @@ window.triggerIvrCallTransferAndEnd = async () => {
     try {
         await updateDoc(doc(db, "call_sessions", activeConnectedCall.callId), {
             status: "ivr_transfer_end",
-            ivrMessage: "Humein call karne ke liye dhanyavaad",
+            ivrMessage: "Humein call karne ke liye dhanyavaad.",
             ivrTriggeredByAgentId: verifiedAgent.uniqueId,
             ivrTriggeredByAgentName: verifiedAgent.name
         });
@@ -1051,7 +1030,6 @@ window.triggerIvrCallTransferAndEnd = async () => {
     });
 };
 
-/* INTERNAL CLEANUP & SAVE 5-DAY CALL HISTORY + 5-DAY RECORDING (NO DIRECT AGENT CUT BUTTON) */
 async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "ended") {
     const callObj = activeConnectedCall;
     const durationSec = activeCallSeconds;
@@ -1067,7 +1045,6 @@ async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "end
         unsubActiveCallDoc = null;
     }
 
-    // Stop 2-way audio recording and get base64 audio data URL
     const recordedAudioDataUrl = await stopTwoWayCallRecording();
 
     if (activeMediaCall) {
@@ -1095,7 +1072,6 @@ async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "end
             } catch (e) {}
         }
 
-        // 1. Save Call History (5-Day Auto-Delete TTL)
         try {
             await addDoc(collection(db, "crm_call_history"), {
                 callId: callObj.callId,
@@ -1119,7 +1095,6 @@ async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "end
             });
         } catch (e) {}
 
-        // 2. Save Call Recording for Admin Playback (5-Day Auto-Delete TTL)
         try {
             await addDoc(collection(db, "crm_call_recordings"), {
                 callId: callObj.callId,
@@ -1141,7 +1116,6 @@ async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "end
             });
         } catch (e) {}
 
-        // Return agent back to "available"
         try {
             await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
                 status: isDialerOnline ? "available" : "offline",
@@ -1152,7 +1126,6 @@ async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "end
     }
 }
 
-/* ================= 6. 1-CLICK OPEN CALLER ACCOUNT DETAILS IN CRM ================= */
 window.openCallerInCrmFromDialer = () => {
     const callObj = activeConnectedCall || incomingRingingCall;
     if (!callObj) return;
@@ -1160,7 +1133,6 @@ window.openCallerInCrmFromDialer = () => {
     window.open(crmUrl.toString(), "RentEasyCrmWindow");
 };
 
-/* ================= 7. RENDER TEAM STATUS & 5-DAY CALL LOGS ================= */
 function renderLiveTeamAgents(agents) {
     const box = document.getElementById("liveTeamAgentsList");
     const badge = document.getElementById("onlineAgentsCountBadge");
@@ -1218,7 +1190,6 @@ function renderAgentRecentCalls(logs) {
     }).join("");
 }
 
-/* ================= BOOT ================= */
 verifyCrmAccessAndBoot();
 </script>
 </body>
