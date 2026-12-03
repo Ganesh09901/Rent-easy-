@@ -67,7 +67,7 @@
     <div class="w-full max-w-xl">
         <div class="text-center mb-6">
             <div class="inline-flex items-center gap-2 bg-orange-500/15 border border-orange-400/30 px-4 py-1.5 rounded-full text-orange-300 text-xs font-bold mb-3">
-                <i class="fas fa-headset"></i> RENT EASY ENTERPRISE CRM DESK
+                <i class="fas fa-shield-check"></i> SECURE AUTHENTICATED CRM DESK
             </div>
             <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">Rent Easy <span class="text-orange-400">CRM</span></h1>
             <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Customer Operations, Call Dialer Access &amp; Complaint Resolution Portal</p>
@@ -75,7 +75,7 @@
 
         <div class="bg-white rounded-3xl p-7 sm:p-10 shadow-2xl border-4 border-orange-500 relative overflow-hidden">
             <div class="absolute top-0 right-0 bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow">
-                <i class="fas fa-bolt text-yellow-300 mr-1"></i> Agent Login
+                <i class="fas fa-bolt text-yellow-300 mr-1"></i> Verified Agent Login
             </div>
 
             <div class="flex items-center gap-4 mb-6 mt-1">
@@ -84,7 +84,7 @@
                 </div>
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-black text-slate-900">CRM Agent Login</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-0.5">CRM &amp; Call Dialer par calls receive karne ke liye pehle login karein</p>
+                    <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-0.5">Mini Admin dwara approved Email ID aur Unique Agent ID se login karein</p>
                 </div>
             </div>
 
@@ -111,8 +111,8 @@
             </form>
 
             <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                <span><i class="fas fa-phone-alt text-orange-600 mr-1.5"></i>Customer Care: <strong>8866653002</strong></span>
-                <span class="font-bold text-orange-600">Admin Verified Access Only</span>
+                <span><i class="fas fa-lock text-emerald-600 mr-1.5"></i>Zero Anonymous Access • Encrypted Auth</span>
+                <span class="font-bold text-orange-600">Care: 8866653002</span>
             </div>
         </div>
     </div>
@@ -212,7 +212,7 @@
                 <h2 class="text-lg font-black text-slate-800 mb-1 flex items-center">
                     <i class="fas fa-user-plus text-blue-600 mr-2"></i> Create CRM Employee ID
                 </h2>
-                <p class="text-xs text-slate-500 mb-4">Employee details dal kar Unique CRM &amp; Call Dialer Access ID generate karein</p>
+                <p class="text-xs text-slate-500 mb-4">Employee ke liye authenticated Firebase account &amp; Unique CRM ID generate karein</p>
 
                 <form onsubmit="createCrmEmployee(event)" class="space-y-3">
                     <div>
@@ -307,12 +307,12 @@
             </div>
             <span class="font-black text-sm sm:text-base tracking-tight">Rent Easy <span class="text-orange-400">CRM</span></span>
             <span class="hidden md:inline-flex items-center bg-slate-800 border border-slate-700 text-[11px] font-bold px-2.5 py-1 rounded text-slate-300">
-                <i class="fas fa-desktop mr-1.5 text-orange-400"></i> Operations Desk
+                <i class="fas fa-shield-check mr-1.5 text-emerald-400"></i> Verified Desk
             </span>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-            <!-- OPEN SEPARATE CALL DIALER BUTTON (ONLY UNLOCKED AFTER CRM LOGIN) -->
+            <!-- OPEN SEPARATE CALL DIALER BUTTON -->
             <button type="button" onclick="launchAgentCallDialer()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-black shadow flex items-center gap-1.5 transition border border-emerald-400/50">
                 <i class="fas fa-phone-volume"></i>
                 <span>Open Call Dialer</span>
@@ -340,7 +340,7 @@
         </div>
     </header>
 
-    <!-- LIVE INCOMING / CONNECTED CALL CUSTOMER FACE BAR (AUTO-APPEARS ON CALL) -->
+    <!-- LIVE INCOMING / CONNECTED CALL CUSTOMER FACE BAR -->
     <div id="liveIncomingCallBanner" class="hidden bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 text-white border-b-2 border-emerald-400 px-3 sm:px-5 py-3 shadow-lg live-call-banner">
         <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div class="flex items-center gap-3 min-w-0">
@@ -884,8 +884,8 @@
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, setPersistence, browserSessionPersistence, signInWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, onSnapshot, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -900,7 +900,14 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-await setPersistence(auth, browserSessionPersistence);
+// Use local persistence so real Firebase Auth session works across crm-2.html & agent-dialer.html tabs without anonymous login
+await setPersistence(auth, browserLocalPersistence);
+
+/* ================= DERIVED FIREBASE AUTH CREDENTIAL HELPER (NO ANONYMOUS AUTH) ================= */
+function buildAgentAuthPassword(uniqueId) {
+    const clean = String(uniqueId || "").trim().toUpperCase();
+    return `RE_CRM_${clean}`;
+}
 
 /* ================= HTML ESCAPE & SANITIZATION ================= */
 function esc(str) {
@@ -918,12 +925,14 @@ function normalizeAgent(raw) {
     const emailStr = String(raw.email || raw.emailId || "").trim().toLowerCase();
     const fallbackName = emailStr ? emailStr.split("@")[0] : "CRM Agent";
     return {
-        id: String(raw.id || ""),
+        id: String(raw.id || raw.uid || ""),
+        uid: String(raw.uid || raw.id || ""),
         name: String(raw.name || raw.empName || raw.fullName || fallbackName).trim() || "CRM Agent",
         email: emailStr,
         mobile: String(raw.mobile || raw.mobileNumber || "").trim(),
         uniqueId: String(raw.uniqueId || "CRM-AGENT").trim().toUpperCase(),
         isActive: raw.isActive !== false,
+        authProvisioned: Boolean(raw.authProvisioned || raw.uid),
         handledCount: Number(raw.handledCount) || 0
     };
 }
@@ -1067,16 +1076,6 @@ window.showAlert = (type, title, msg, cb) => {
     btn.onclick = () => { ab.classList.add("hidden"); if (cb) cb(); };
 };
 
-async function ensureCrmFirebaseSession() {
-    try {
-        if (!auth.currentUser) {
-            await signInAnonymously(auth);
-        }
-    } catch (err) {
-        console.warn("Auth session note:", err.code || err.message);
-    }
-}
-
 /* ================= CALL DIALER GATE & LIVE CALL CUSTOMER FACE ================= */
 function grantDialerLoginSession(agent) {
     const token = `CRM-TOK-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -1090,7 +1089,7 @@ function grantDialerLoginSession(agent) {
 }
 
 window.launchAgentCallDialer = () => {
-    if (!activeCrmAgent) {
+    if (!activeCrmAgent || !auth.currentUser) {
         return showAlert("error", "CRM Login Required", "Call Dialer use karne ke liye pehle CRM Agent Login karein.");
     }
     const savedRaw = localStorage.getItem("rentEasyCrmVerifiedAgent");
@@ -1110,7 +1109,6 @@ function startLiveCallAndDialerListeners() {
     stopLiveCallAndDialerListeners();
     if (!activeCrmAgent) return;
 
-    // 1. Watch agent's dialer status indicator in call_agents
     liveDialerAgentUnsub = onSnapshot(doc(db, "call_agents", activeCrmAgent.uniqueId), (snap) => {
         const dot = document.getElementById("crmDialerStatusDot");
         if (!dot) return;
@@ -1143,7 +1141,6 @@ function startLiveCallAndDialerListeners() {
         currentLiveCallSession = activeCall;
         renderLiveIncomingCallBanner(activeCall);
 
-        // Auto-open customer details in CRM when call connects and no un-tagged customer is blocking
         if (activeCall && activeCall.status === "connected" && !autoOpenedCallIds.has(activeCall.callId)) {
             if (!activeCustomerCtx || activeCustomerCtx.isTaggedInSession) {
                 autoOpenedCallIds.add(activeCall.callId);
@@ -1261,7 +1258,6 @@ window.openLiveCallCustomerAccount = async (isAutoTriggered = false) => {
             matchedComplaint
         };
 
-        // If caller is a brand-new/guest caller without DB profile, still open 360 workspace with caller info
         if (!ownerDoc && !tenantDoc && !directRoom && !matchedComplaint) {
             activeCustomerCtx = {
                 role: (callObj.callerRole || "").toLowerCase() === "owner" ? "owner" : "tenant",
@@ -1460,6 +1456,24 @@ window.loadMiniAdminData = async () => {
     }
 };
 
+/* Create Real Firebase Auth User + crm_employees/{uid} via Secondary App Instance (No Anonymous Auth) */
+async function provisionFirebaseAuthForAgent(email, uniqueId) {
+    const secondaryName = "CrmStaffProvision_" + Date.now();
+    const secondaryApp = initializeApp(firebaseConfig, secondaryName);
+    const secondaryAuth = getAuth(secondaryApp);
+    await setPersistence(secondaryAuth, browserSessionPersistence);
+
+    try {
+        const authPassword = buildAgentAuthPassword(uniqueId);
+        const cred = await createUserWithEmailAndPassword(secondaryAuth, email, authPassword);
+        const uid = cred.user.uid;
+        await signOut(secondaryAuth);
+        return uid;
+    } finally {
+        try { await deleteApp(secondaryApp); } catch (e) {}
+    }
+}
+
 window.createCrmEmployee = async (e) => {
     e.preventDefault();
     const name = document.getElementById("newEmpName").value.trim();
@@ -1471,7 +1485,7 @@ window.createCrmEmployee = async (e) => {
         return showAlert("error", "Incomplete Details", "Name, Email, 10-digit Mobile aur Unique ID mandatory hai.");
     }
 
-    showLoader("Creating CRM Employee ID...");
+    showLoader("Provisioning Secure Auth & CRM ID...");
     try {
         const dup = allEmployeesCache.find(x => x.uniqueId === uniqueId || x.email === email);
         if (dup) {
@@ -1479,13 +1493,17 @@ window.createCrmEmployee = async (e) => {
             return showAlert("error", "Duplicate Entry", "Ye Email ID ya Unique CRM ID pehle se exist karti hai.");
         }
 
-        await addDoc(collection(db, "crm_employees"), sanitizeFirestoreData({
+        const agentUid = await provisionFirebaseAuthForAgent(email, uniqueId);
+
+        await setDoc(doc(db, "crm_employees", agentUid), sanitizeFirestoreData({
+            uid: agentUid,
             name,
             empName: name,
             email,
             mobile,
             uniqueId,
             isActive: true,
+            authProvisioned: true,
             handledCount: 0,
             createdAt: getFormattedDateTime().iso
         }));
@@ -1496,10 +1514,45 @@ window.createCrmEmployee = async (e) => {
         regenerateEmpCode();
 
         await loadMiniAdminData();
-        showAlert("success", "CRM & Dialer ID Created!", `Employee ${name} ke liye Unique ID "${uniqueId}" activate ho gayi hai.`);
+        showAlert("success", "Secure CRM ID Created!", `Employee ${name} ke liye authenticated account aur Unique ID "${uniqueId}" activate ho gayi hai.`);
     } catch (err) {
         hideLoader();
-        showAlert("error", "Error", err.message);
+        let msg = err.message;
+        if (err.code === "auth/email-already-in-use") {
+            msg = "Ye Email ID pehle se Firebase Authentication mein registered hai. Dusri Email ID use karein.";
+        }
+        showAlert("error", "Create Error", msg);
+    }
+};
+
+window.migrateLegacyEmployeeAuth = async (oldDocId) => {
+    const emp = allEmployeesCache.find(x => x.id === oldDocId);
+    if (!emp) return;
+    if (!confirm(`"${emp.name}" (${emp.email}) ka real Firebase Auth account activate karein taaki bina anonymous login ke CRM aur Dialer chal sake?`)) return;
+
+    showLoader("Activating Secure Auth Account...");
+    try {
+        const newUid = await provisionFirebaseAuthForAgent(emp.email, emp.uniqueId);
+        await setDoc(doc(db, "crm_employees", newUid), sanitizeFirestoreData({
+            uid: newUid,
+            name: emp.name,
+            empName: emp.name,
+            email: emp.email,
+            mobile: emp.mobile,
+            uniqueId: emp.uniqueId,
+            isActive: emp.isActive !== false,
+            authProvisioned: true,
+            handledCount: emp.handledCount || 0,
+            createdAt: getFormattedDateTime().iso
+        }));
+        if (oldDocId !== newUid) {
+            await deleteDoc(doc(db, "crm_employees", oldDocId));
+        }
+        await loadMiniAdminData();
+        showAlert("success", "Auth Activated!", `${emp.name} ka secure login account activate ho gaya hai.`);
+    } catch (err) {
+        hideLoader();
+        showAlert("error", "Activation Error", err.message);
     }
 };
 
@@ -1555,6 +1608,7 @@ window.renderMiniAdminEmployees = () => {
         const uniqueHandled = new Set(empTags.map(t => t.customerIdentifier)).size;
         const latestTag = empTags[0];
         const isActive = emp.isActive !== false;
+        const needsAuthSync = !emp.authProvisioned;
 
         return `<div class="border ${isActive ? "border-slate-200 bg-slate-50/60" : "border-red-200 bg-red-50/40"} rounded-2xl p-4 space-y-2.5">
             <div class="flex flex-wrap justify-between items-start gap-2">
@@ -1563,10 +1617,12 @@ window.renderMiniAdminEmployees = () => {
                         <span class="font-mono text-xs font-black bg-blue-600 text-white px-2.5 py-0.5 rounded">${esc(emp.uniqueId)}</span>
                         <h4 class="font-black text-slate-800 text-base">${esc(emp.name)}</h4>
                         <span class="text-[10px] font-black px-2 py-0.5 rounded ${isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">${isActive ? "ACTIVE" : "DISABLED"}</span>
+                        ${needsAuthSync ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-amber-100 text-amber-800">AUTH SYNC NEEDED</span>` : `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800"><i class="fas fa-shield-check mr-0.5"></i>AUTH OK</span>`}
                     </div>
                     <p class="text-xs text-slate-500 font-semibold mt-1">✉️ ${esc(emp.email)} • 📱 ${esc(emp.mobile)}</p>
                 </div>
                 <div class="flex gap-1.5 flex-wrap">
+                    ${needsAuthSync ? `<button onclick="migrateLegacyEmployeeAuth('${esc(emp.id)}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-3 py-1.5 rounded-xl text-xs shadow">Activate Auth</button>` : ""}
                     <button onclick="openEmployeeWorkLog('${esc(emp.uniqueId)}')" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow hover:bg-indigo-700">
                         <i class="fas fa-list-check mr-1"></i> Work (${empTags.length})
                     </button>
@@ -1675,59 +1731,67 @@ window.openEmployeeWorkLog = (empUniqueId) => {
     document.getElementById("empWorkLogModal").classList.remove("hidden");
 };
 
-/* ================= PORTAL B: CRM EMPLOYEE LOGIN & MASTER SYNC ================= */
+/* ================= PORTAL B: REAL AUTHENTICATED CRM EMPLOYEE LOGIN (NO ANONYMOUS LOGIN) ================= */
 window.handleCrmEmployeeLogin = async (e) => {
     e.preventDefault();
     const email = document.getElementById("crmEmpEmail").value.trim().toLowerCase();
     const uniqueId = document.getElementById("crmEmpUniqueId").value.trim().toUpperCase();
     if (!email || !uniqueId) return;
 
-    showLoader("Authenticating CRM Agent...");
+    showLoader("Authenticating Verified CRM Agent...");
     try {
-        await ensureCrmFirebaseSession();
+        const authPassword = buildAgentAuthPassword(uniqueId);
+        const cred = await signInWithEmailAndPassword(auth, email, authPassword);
 
-        const snap = await getDocs(query(collection(db, "crm_employees"), where("uniqueId", "==", uniqueId)));
-        let matched = null;
-        snap.forEach(d => {
-            const norm = normalizeAgent({ id: d.id, ...d.data() });
-            if (norm && norm.email === email) {
-                matched = norm;
-            }
-        });
-
-        if (!matched) {
+        // Read agent profile directly using their authenticated UID (enforced by Firestore rules)
+        const empSnap = await getDoc(doc(db, "crm_employees", cred.user.uid));
+        if (!empSnap.exists()) {
+            await signOut(auth);
             hideLoader();
-            return showAlert("error", "Invalid Agent Credentials", "Email ID ya Unique Employee ID galat hai. Mini Admin se apni ID verify karein.");
+            return showAlert("error", "Access Denied", "Is email ke liye CRM Employee profile nahi mila. Mini Admin se ID verify karein.");
+        }
+
+        const matched = normalizeAgent({ id: empSnap.id, uid: cred.user.uid, ...empSnap.data() });
+        if (!matched || matched.uniqueId !== uniqueId) {
+            await signOut(auth);
+            hideLoader();
+            return showAlert("error", "Invalid Unique ID", "Unique Employee ID match nahi hui.");
         }
         if (matched.isActive === false) {
+            await signOut(auth);
             hideLoader();
-            return showAlert("error", "Account Disabled", "Aapki CRM ID Mini Admin dwara disable ki gayi hai.");
+            return showAlert("error", "Account Disabled", "Aapki CRM ID Mini Admin dwara disable kar di gayi hai.");
         }
 
         activeCrmAgent = matched;
         sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(matched));
         const loginToken = grantDialerLoginSession(matched);
 
-        // Mark CRM logged-in in call_agents so Call Dialer unlocks for this agent
-        try {
-            await setDoc(doc(db, "call_agents", matched.uniqueId), sanitizeFirestoreData({
-                agentUniqueId: matched.uniqueId,
-                agentName: matched.name,
-                agentEmail: matched.email,
-                agentMobile: matched.mobile,
-                crmLoggedIn: true,
-                crmLoginToken: loginToken,
-                status: "offline",
-                currentCallId: "",
-                updatedAt: new Date().toISOString()
-            }), { merge: true });
-        } catch (e) {}
+        // Mark CRM logged-in in call_agents so Call Dialer unlocks for this authenticated agent
+        await setDoc(doc(db, "call_agents", matched.uniqueId), sanitizeFirestoreData({
+            agentUid: cred.user.uid,
+            agentUniqueId: matched.uniqueId,
+            agentName: matched.name,
+            agentEmail: matched.email,
+            agentMobile: matched.mobile,
+            crmLoggedIn: true,
+            crmLoginToken: loginToken,
+            status: "offline",
+            currentCallId: "",
+            updatedAt: new Date().toISOString()
+        }), { merge: true });
 
         await bootCrmWorkspace();
         hideLoader();
     } catch (err) {
         hideLoader();
-        showAlert("error", "Agent Login Error", err.message);
+        let msg = "Email ID ya Unique Employee ID galat hai.";
+        if (err.code === "auth/too-many-requests") {
+            msg = "Bahut zyada galat attempts. Thodi der baad try karein.";
+        } else if (err.code === "permission-denied") {
+            msg = "Firestore permission denied. Mini Admin se apni ID active karwayein.";
+        }
+        showAlert("error", "Agent Login Failed", msg);
     }
 };
 
@@ -1753,12 +1817,8 @@ window.handleCrmLogout = async () => {
 
     const logoutUid = activeCrmAgent?.uniqueId;
     stopLiveCallAndDialerListeners();
-    activeCrmAgent = null;
-    activeCustomerCtx = null;
-    sessionStorage.removeItem("rentEasyCrmAgent");
-    localStorage.removeItem("rentEasyCrmVerifiedAgent");
 
-    if (logoutUid) {
+    if (logoutUid && auth.currentUser) {
         try {
             await setDoc(doc(db, "call_agents", logoutUid), {
                 crmLoggedIn: false,
@@ -1769,6 +1829,11 @@ window.handleCrmLogout = async () => {
         } catch (e) {}
     }
 
+    activeCrmAgent = null;
+    activeCustomerCtx = null;
+    sessionStorage.removeItem("rentEasyCrmAgent");
+    localStorage.removeItem("rentEasyCrmVerifiedAgent");
+
     try { await signOut(auth); } catch (e) {}
     document.getElementById("crmEmployeeApp").classList.add("hidden");
     document.getElementById("dualAuthScreen").classList.remove("hidden");
@@ -1777,7 +1842,10 @@ window.handleCrmLogout = async () => {
 window.syncAllCrmDatabases = async (withLoader = false) => {
     if (withLoader) showLoader("Syncing Live CRM Data...");
     try {
-        await ensureCrmFirebaseSession();
+        if (!auth.currentUser || !activeCrmAgent) {
+            throw new Error("Authenticated CRM session required.");
+        }
+
         const [uSnap, tSnap, hSnap, cSnap, mergedTags] = await Promise.all([
             getDocs(collection(db, "users")),
             getDocs(collection(db, "tenants")),
@@ -2871,7 +2939,7 @@ function updateMandatoryTagUI(isDone) {
 window.saveMandatoryCrmTag = async () => {
     if (!activeCustomerCtx) return;
     activeCrmAgent = normalizeAgent(activeCrmAgent);
-    if (!activeCrmAgent) return showAlert("error", "Session Error", "Kripya dubara CRM login karein.");
+    if (!activeCrmAgent || !auth.currentUser) return showAlert("error", "Session Error", "Kripya dubara CRM login karein.");
 
     const manualTag = document.getElementById("crmManualTagInput").value.trim();
     const chosenTag = manualTag || selectedSavedTag;
@@ -2885,7 +2953,7 @@ window.saveMandatoryCrmTag = async () => {
     showLoader("Saving Tag Entry with Date & Time...");
     try {
         const tagPayload = sanitizeFirestoreData({
-            employeeDocId: activeCrmAgent.id,
+            employeeDocId: auth.currentUser.uid,
             employeeUniqueId: activeCrmAgent.uniqueId,
             employeeName: activeCrmAgent.name,
             customerName: activeCustomerCtx.name || "Customer",
@@ -2905,15 +2973,13 @@ window.saveMandatoryCrmTag = async () => {
 
         await addDoc(collection(db, "crm_tags"), tagPayload);
 
-        if (activeCrmAgent.id) {
-            try {
-                await updateDoc(doc(db, "crm_employees", activeCrmAgent.id), sanitizeFirestoreData({
-                    handledCount: increment(1),
-                    lastTag: chosenTag,
-                    lastHandledAt: dt.iso
-                }));
-            } catch (e) {}
-        }
+        try {
+            await updateDoc(doc(db, "crm_employees", auth.currentUser.uid), sanitizeFirestoreData({
+                handledCount: increment(1),
+                lastTag: chosenTag,
+                lastHandledAt: dt.iso
+            }));
+        } catch (e) {}
 
         activeCrmAgent.handledCount = (Number(activeCrmAgent.handledCount) || 0) + 1;
         sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(activeCrmAgent));
@@ -2976,25 +3042,30 @@ window.attemptCloseCustomerWorkspace = () => {
     document.getElementById("crmIdleQueueView").classList.remove("hidden");
 };
 
-/* ================= AUTO-RESTORE CRM SESSION ON REFRESH ================= */
+/* ================= AUTO-RESTORE AUTHENTICATED CRM SESSION ON REFRESH ================= */
 (async function restoreSession() {
-    const saved = sessionStorage.getItem("rentEasyCrmAgent") || localStorage.getItem("rentEasyCrmVerifiedAgent");
-    if (saved) {
-        try {
-            const parsed = normalizeAgent(JSON.parse(saved));
-            if (!parsed || !parsed.uniqueId) return;
+    await auth.authStateReady();
+    if (!auth.currentUser) {
+        sessionStorage.removeItem("rentEasyCrmAgent");
+        localStorage.removeItem("rentEasyCrmVerifiedAgent");
+        return;
+    }
+
+    try {
+        showLoader("Verifying Active CRM Session...");
+        const empSnap = await getDoc(doc(db, "crm_employees", auth.currentUser.uid));
+        if (empSnap.exists() && empSnap.data().isActive !== false) {
+            const parsed = normalizeAgent({ id: empSnap.id, uid: auth.currentUser.uid, ...empSnap.data() });
             activeCrmAgent = parsed;
             sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(parsed));
             if (!localStorage.getItem("rentEasyCrmVerifiedAgent")) {
                 grantDialerLoginSession(parsed);
             }
-            showLoader("Restoring CRM Session...");
-            await ensureCrmFirebaseSession();
             await bootCrmWorkspace();
-            hideLoader();
-        } catch (e) {
-            hideLoader();
         }
+        hideLoader();
+    } catch (e) {
+        hideLoader();
     }
 })();
 </script>
