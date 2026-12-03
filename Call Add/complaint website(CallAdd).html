@@ -74,7 +74,7 @@
         </div>
 
         <p id="callRoutingHint" class="text-[11px] text-slate-400 mt-3 leading-relaxed">
-            Available agent ko 4-5 sec ring jayegi; pick na hone par automatically next free agent ko transfer hogi.
+            Available agent ko 4.5 sec ring jayegi; pick na hone par automatically next free agent ko transfer hogi.
         </p>
 
         <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
@@ -438,7 +438,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -470,7 +470,6 @@ let sequentialTransferTimer = null;
 let callDurationInterval = null;
 let callSeconds = 0;
 let isCallerMicMuted = false;
-let currentRingingAgentId = null;
 
 /* ================= UI HELPERS ================= */
 window.showLoader = (txt = 'Loading...') => {
@@ -563,7 +562,6 @@ async function verifyHardwareBeforeCall() {
         hasOutput = mobile;
     }
 
-    // Mobile par direct call lag jayegi (sirf mic permission zaroori hai)
     if (mobile) {
         if (!hasMic) {
             if (stream) stream.getTracks().forEach(t => t.stop());
@@ -572,7 +570,6 @@ async function verifyHardwareBeforeCall() {
         return { ok: true, isMobile: true, hasMic: true, hasOutput: true, stream };
     }
 
-    // PC par Mic aur Headphone/Audio Output dono check honge
     if (!hasMic || !hasOutput) {
         if (stream) stream.getTracks().forEach(t => t.stop());
         return {
@@ -606,7 +603,6 @@ function showPcQrFallbackModal(checkResult) {
         : 'bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl';
     outBadge.innerText = checkResult.hasOutput ? 'Headphone: Connected ✅' : 'Headphone: Missing ❌';
 
-    // Build mobile auto-call URL carrying current customer session if logged in
     const urlObj = new URL(window.location.href);
     urlObj.searchParams.set('autoCall', '1');
     if (userSession) {
@@ -659,14 +655,12 @@ window.initiateSupportWebCall = async (fromRetryBtn = false) => {
     document.getElementById('callerMuteIcon').className = 'fas fa-microphone';
     document.getElementById('btnToggleCallerMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
 
-    // Open Google-Meet style call UI
     document.getElementById('callDeviceTag').innerText = hw.isMobile ? 'Mobile Voice' : 'PC Headset Voice';
     document.getElementById('callAgentTitle').innerText = 'Customer Care Desk';
     document.getElementById('callStatusSubtitle').innerText = 'Connecting audio line...';
     document.getElementById('callTimerText').innerText = '00:00';
     document.getElementById('liveWebCallModal').classList.remove('hidden');
 
-    // Initialize PeerJS (Audio-only STUN)
     const randSuffix = Math.floor(1000 + Math.random() * 9000);
     const myPeerId = `re-caller-${Date.now()}-${randSuffix}`;
 
@@ -679,7 +673,6 @@ window.initiateSupportWebCall = async (fromRetryBtn = false) => {
         }
     });
 
-    // Listen for incoming WebRTC media stream from the Agent who accepts
     callerPeer.on('call', (incomingMediaCall) => {
         callerMediaCall = incomingMediaCall;
         incomingMediaCall.answer(callerLocalStream);
@@ -734,10 +727,10 @@ async function createCallSessionAndRouteSequentially(callerPeerId) {
         await setDoc(doc(db, 'call_sessions', callId), callerPayload);
     } catch (e) {
         await endWebSupportCall('error');
-        return showAlert('error', 'Call Setup Error', 'Firestore call_sessions permission check karein: ' + e.message);
+        return showAlert('error', 'Call Setup Error', 'Call session create nahi ho paya: ' + e.message);
     }
 
-    // Watch call_sessions doc for agent acceptance or termination
+    // Watch call_sessions doc for agent acceptance, skip, or termination
     activeCallUnsub = onSnapshot(doc(db, 'call_sessions', callId), (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
@@ -751,39 +744,32 @@ async function createCallSessionAndRouteSequentially(callerPeerId) {
             document.getElementById('callStatusSubtitle').innerText = `Connected (${data.answeredByAgentId || 'CRM'}) • Live Audio`;
             document.getElementById('callRoutingHint').innerText = 'Aapki account details CRM desk par open ho chuki hain.';
             startCallTimer();
+        } else if (data.status === 'skipped') {
+            if (sequentialTransferTimer) {
+                clearTimeout(sequentialTransferTimer);
+                sequentialTransferTimer = null;
+            }
+            routeToNextAvailableAgent(callId, data.triedAgents || []);
         } else if (data.status === 'ended' || data.status === 'rejected') {
             endWebSupportCall('ended_by_agent', false);
         }
     });
 
-    // Begin 4.5-second sequential agent routing
     await routeToNextAvailableAgent(callId, []);
 }
 
 async function routeToNextAvailableAgent(callId, triedList) {
     if (!activeCallId || activeCallId !== callId) return;
 
-    // Release previous ringing agent back to available if they did not answer
-    if (currentRingingAgentId) {
-        try {
-            const prevRef = doc(db, 'call_agents', currentRingingAgentId);
-            const prevSnap = await getDoc(prevRef);
-            if (prevSnap.exists() && prevSnap.data().currentCallId === callId && prevSnap.data().status === 'ringing') {
-                await updateDoc(prevRef, { status: 'available', currentCallId: '' });
-            }
-        } catch (e) {}
-        currentRingingAgentId = null;
-    }
-
-    // Fetch all currently online & available CRM agents (fresh heartbeat within 40 seconds)
+    // Fetch all currently online & available CRM agents (read is public, write is restricted to CRM agents only)
     let availableAgents = [];
     try {
         const snap = await getDocs(query(collection(db, 'call_agents'), where('status', '==', 'available')));
         const nowMs = Date.now();
         snap.forEach(d => {
             const ag = d.data();
-            const isFresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 45000;
-            if (isFresh && ag.peerId && !triedList.includes(ag.agentUniqueId)) {
+            const isFresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 50000;
+            if (ag.crmLoggedIn !== false && isFresh && ag.peerId && !triedList.includes(ag.agentUniqueId)) {
                 availableAgents.push(ag);
             }
         });
@@ -807,20 +793,14 @@ async function routeToNextAvailableAgent(callId, triedList) {
         return showAlert('error', 'Agents Unavailable', msg);
     }
 
-    // Pick next free agent and lock them as "ringing"
     const nextAgent = availableAgents[0];
     const updatedTried = [...triedList, nextAgent.agentUniqueId];
-    currentRingingAgentId = nextAgent.agentUniqueId;
 
     document.getElementById('callAgentTitle').innerText = nextAgent.agentName || 'Support Agent';
     document.getElementById('callStatusSubtitle').innerText = `Ringing ${nextAgent.agentName} (${updatedTried.length})...`;
 
     try {
-        await updateDoc(doc(db, 'call_agents', nextAgent.agentUniqueId), {
-            status: 'ringing',
-            currentCallId: callId
-        });
-
+        // Signal target agent via call_sessions (Agent Dialer updates its own call_agents doc via authenticated session)
         await updateDoc(doc(db, 'call_sessions', callId), {
             status: 'ringing',
             targetAgentId: nextAgent.agentUniqueId,
@@ -830,11 +810,10 @@ async function routeToNextAvailableAgent(callId, triedList) {
             ringStartedAt: Date.now()
         });
     } catch (e) {
-        // Collision occurred; immediately try next agent
         return routeToNextAvailableAgent(callId, updatedTried);
     }
 
-    // Wait 4.5 seconds (4500ms); if not answered, auto-transfer to next available agent
+    // Wait 4.5 seconds; if not answered, auto-transfer to next available agent
     sequentialTransferTimer = setTimeout(() => {
         routeToNextAvailableAgent(callId, updatedTried);
     }, 4500);
@@ -883,21 +862,11 @@ window.endWebSupportCall = async (reason = 'ended_by_caller', updateDocFlag = tr
         activeCallUnsub = null;
     }
 
-    if (currentRingingAgentId) {
-        try {
-            const agRef = doc(db, 'call_agents', currentRingingAgentId);
-            const agSnap = await getDoc(agRef);
-            if (agSnap.exists() && agSnap.data().currentCallId === closingCallId) {
-                await updateDoc(agRef, { status: 'available', currentCallId: '' });
-            }
-        } catch (e) {}
-        currentRingingAgentId = null;
-    }
-
     if (closingCallId && updateDocFlag) {
         try {
             await updateDoc(doc(db, 'call_sessions', closingCallId), {
                 status: 'ended',
+                targetAgentId: '',
                 endedAt: new Date().toISOString(),
                 endReason: reason
             });
