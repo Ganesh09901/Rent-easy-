@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Easy - Complaint Helpdesk & Live Audio Support</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- PeerJS for WebRTC Audio-Only Calling & QRCodeJS for PC-to-Mobile QR Fallback -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+    body { background-color: #f1f5f9; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    .hidden { display: none !important; }
+    .modal-overlay { background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 60; }
+    .modal-content { max-height: 90vh; overflow-y: auto; animation: popIn 0.25s ease-out; }
+    @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .cat-card { display: flex; align-items: center; gap: 0.55rem; padding: 0.65rem 0.8rem; border-radius: 0.9rem; font-size: 0.76rem; font-weight: 700; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #334155; cursor: pointer; transition: all 0.18s; text-align: left; }
+    .cat-card:hover { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
+    .cat-card.active { background: #2563eb; color: #ffffff; border-color: #2563eb; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); }
+    .cat-card.active .cat-icon { color: #fde047; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseRing {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+        70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .call-pulse { animation: pulseRing 1.8s infinite; }
+</style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+<!-- HIDDEN AUDIO ELEMENT FOR REMOTE AGENT VOICE -->
+<audio id="remoteAgentAudio" autoplay playsinline></audio>
+
+<!-- GLOBAL LOADER -->
+<div id="globalLoader" class="fixed inset-0 modal-overlay hidden flex flex-col justify-center items-center px-4" style="z-index: 99999;">
+    <i class="fas fa-circle-notch fa-spin text-5xl text-blue-500 mb-3"></i>
+    <p id="loaderText" class="text-white font-bold tracking-wider uppercase text-xs animate-pulse">Detecting Account...</p>
+</div>
+
+<!-- ALERT POPUP -->
+<div id="customAlert" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99998;">
+    <div id="alertBox" class="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 border-blue-600">
+        <div id="alertIcon" class="text-5xl mb-3">✅</div>
+        <h3 id="alertTitle" class="text-xl font-black text-slate-800 mb-1">Success</h3>
+        <p id="alertMessage" class="text-slate-600 text-sm mb-5 font-medium leading-relaxed">Done.</p>
+        <button id="closeAlertBtn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 shadow-md text-sm">Continue</button>
+    </div>
+</div>
+
+<!-- ================= GOOGLE MEET STYLE AUDIO-ONLY CALL OVERLAY ================= -->
+<div id="liveWebCallModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99990;">
+    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 w-full max-w-sm modal-content shadow-2xl border border-slate-700 text-center">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-4">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> AUDIO SUPPORT</span>
+            <span id="callDeviceTag" class="bg-slate-800 px-2.5 py-0.5 rounded-full text-slate-300">Web Voice</span>
+        </div>
+
+        <!-- Avatar / Audio Pulse -->
+        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 text-4xl shadow-xl call-pulse">
+            <i id="callCenterIcon" class="fas fa-headset"></i>
+        </div>
+
+        <h3 id="callAgentTitle" class="text-xl font-black tracking-tight">Customer Care Desk</h3>
+        <p id="callStatusSubtitle" class="text-xs text-emerald-300 font-bold mt-1">Checking audio hardware...</p>
+
+        <!-- Ringing Progress / Timer Pill -->
+        <div class="mt-4 bg-slate-800/90 border border-slate-700 rounded-2xl py-2.5 px-4 inline-flex items-center gap-2">
+            <i class="far fa-clock text-amber-400 text-xs"></i>
+            <span id="callTimerText" class="font-mono text-sm font-black text-white">00:00</span>
+        </div>
+
+        <p id="callRoutingHint" class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+            Available agent ko 4-5 sec ring jayegi; pick na hone par automatically next free agent ko transfer hogi.
+        </p>
+
+        <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
+        <div class="mt-6 flex items-center justify-center gap-5">
+            <button type="button" id="btnToggleCallerMute" onclick="toggleCallerMicMute()" class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg" title="Mute / Unmute Mic">
+                <i id="callerMuteIcon" class="fas fa-microphone"></i>
+            </button>
+            <button type="button" onclick="endWebSupportCall('ended_by_caller')" class="w-16 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white text-xl flex items-center justify-center transition shadow-lg" title="End Call">
+                <i class="fas fa-phone-slash"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= PC HARDWARE MISSING -> SCAN QR ON MOBILE MODAL ================= -->
+<div id="pcQrCallModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99985;">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm modal-content shadow-2xl border-t-4 border-amber-500 text-center">
+        <div class="flex justify-between items-center mb-2">
+            <span class="text-[10px] font-black uppercase tracking-widest bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">PC Audio Check</span>
+            <button type="button" onclick="closePcQrModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-600 flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <h3 class="text-lg font-black text-slate-800 mt-1">Phone Se Direct Call Karein</h3>
+        <p id="pcHardwareReasonText" class="text-xs text-slate-600 mt-1 leading-relaxed">
+            Aapke PC par Mic ya Headphone connect nahi mila. Apne mobile se yeh QR code scan karein — direct voice call lag jayegi.
+        </p>
+
+        <!-- Hardware Check Status Strip -->
+        <div class="grid grid-cols-2 gap-2 my-3 text-[11px] font-bold">
+            <div id="pcMicStatusBadge" class="bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl">Mic: Not Found</div>
+            <div id="pcHeadphoneStatusBadge" class="bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl">Headphone: Not Found</div>
+        </div>
+
+        <!-- Dynamic QR Code Container -->
+        <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center my-3">
+            <div id="pcCallQrBox" class="bg-white p-2.5 rounded-xl shadow-sm"></div>
+            <p class="text-[10px] font-bold text-slate-500 mt-2">Camera ya Google Lens se Scan Karein</p>
+        </div>
+
+        <div class="flex gap-2 mt-4">
+            <button type="button" onclick="initiateSupportWebCall(true)" class="flex-1 bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
+                <i class="fas fa-rotate-right mr-1"></i> Retry PC Check
+            </button>
+            <a href="tel:8866653002" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition flex items-center justify-center">
+                <i class="fas fa-phone mr-1"></i> 8866653002
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 1. USERS LOGIN PORTAL (RENTAL & ROOM OWNER AUTO-DETECT) ================= -->
+<div id="loginPortalView" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+        <!-- Top Brand Banner -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white text-center relative overflow-hidden">
+            <div class="absolute -right-5 -top-5 opacity-15 pointer-events-none"><i class="fas fa-headset text-8xl"></i></div>
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm mb-2 border border-white/30">
+                <i class="fas fa-life-ring text-2xl text-yellow-300"></i>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight">Rent Easy Complaint Desk</h1>
+            <p class="text-xs text-blue-100 mt-1 font-medium">Rental &amp; Room Owner Auto-Detect Support Portal</p>
+        </div>
+
+        <div class="p-6">
+            <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-4 text-xs text-blue-800 font-medium flex items-start gap-2">
+                <i class="fas fa-magic text-blue-600 mt-0.5 shrink-0"></i>
+                <span>Apni already generated <strong>Room Owner ID</strong> (e.g. <code class="bg-white px-1 rounded font-mono">RE-OWN-XXXXXX</code>) ya <strong>Rental Unit ID</strong> (e.g. <code class="bg-white px-1 rounded font-mono">GH-RAHU-302</code>) daalein — system automatic detect karke login kar dega.</span>
+            </div>
+
+            <!-- Sub-toggle: Generated ID Login vs Email Login -->
+            <div class="flex gap-2 mb-4">
+                <button id="subBtnIdLogin" onclick="switchUserSubLogin('id')" class="flex-1 py-2.5 rounded-xl text-xs font-black border-2 border-blue-600 bg-blue-50 text-blue-700">Generated ID Se Login</button>
+                <button id="subBtnEmailLogin" onclick="switchUserSubLogin('email')" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600">Email / Password</button>
+            </div>
+
+            <!-- Sub-panel A: Generated ID Auto-Detect Login -->
+            <div id="userIdLoginBox">
+                <label class="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">Rental ID ya Room Owner ID *</label>
+                <div class="relative mb-3">
+                    <i class="fas fa-id-badge absolute left-3.5 top-3.5 text-slate-400"></i>
+                    <input type="text" id="loginGeneratedId" placeholder="e.g. RE-OWN-A1B2C3 ya GH-RAHU-302" oninput="previewDetectedIdFormat(this.value)" onkeydown="if(event.key==='Enter') loginWithGeneratedId()" class="w-full pl-10 pr-3 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-mono font-bold text-sm uppercase outline-none focus:border-blue-500 focus:bg-white">
+                </div>
+                <div id="idFormatHint" class="hidden mb-3 text-xs font-bold px-3 py-2 rounded-lg"></div>
+                <button onclick="loginWithGeneratedId()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow-lg transition text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> Auto-Detect &amp; Login
+                </button>
+            </div>
+
+            <!-- Sub-panel B: Email & Password Login -->
+            <div id="userEmailLoginBox" class="hidden">
+                <label class="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">Registered Email ID *</label>
+                <input type="email" id="loginUserEmail" placeholder="Email ID" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm mb-3 outline-none focus:border-blue-500">
+                <label class="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">Password *</label>
+                <input type="password" id="loginUserPassword" placeholder="Password" onkeydown="if(event.key==='Enter') loginWithEmailPassword()" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm mb-4 outline-none focus:border-blue-500">
+                <button onclick="loginWithEmailPassword()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-3.5 rounded-xl shadow-lg transition text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-lock"></i> Login with Email
+                </button>
+            </div>
+
+            <!-- Customer Care Helpline Footer (Direct Web Call + Helpline) -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl">
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase">Customer Care Desk</p>
+                    <p class="text-sm font-black text-slate-800">8866653002</p>
+                </div>
+                <button type="button" onclick="initiateSupportWebCall()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3.5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5">
+                    <i class="fas fa-headset"></i> Live Audio Call
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 2. USER INTERFACE (RENTAL & ROOM OWNER SEPARATE PORTAL) ================= -->
+<div id="userPortalView" class="hidden min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-4 py-3.5 sticky top-0 z-40 shadow-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                    <i id="userHeaderIcon" class="fas fa-house-user text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-black text-base sm:text-lg tracking-tight truncate">Rent Easy Helpdesk</h1>
+                        <span id="userRoleBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-yellow-400 text-slate-900 shrink-0">RENTAL</span>
+                    </div>
+                    <p id="userHeaderSub" class="text-[11px] text-blue-100 truncate">Auto-Detected Session</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="initiateSupportWebCall()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-black shadow transition">
+                    <i class="fas fa-headset"></i> <span class="hidden sm:inline">Live Call</span>
+                </button>
+                <button onclick="logoutPortal()" class="bg-red-500/90 hover:bg-red-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5">
+                    <i class="fas fa-power-off"></i> <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl w-full mx-auto p-3 sm:p-5 space-y-5 flex-1 pb-16">
+        <!-- HOME PAGE CARD 1: AUTO-DETECTED PROFILE & LINKED ROOM/PROPERTY DETAILS -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white p-5 relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 opacity-10 pointer-events-none"><i class="fas fa-id-card text-9xl"></i></div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1" id="profileCardLabel">AUTO-DETECTED RENTAL PROFILE</p>
+                        <h2 class="text-2xl font-black tracking-wide" id="upName">Loading...</h2>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <span class="bg-blue-600/40 border border-blue-400/40 text-blue-100 font-mono text-xs font-black px-3 py-1 rounded-lg flex items-center gap-2">
+                                <span id="upGeneratedId">ID: --</span>
+                                <button onclick="copyText(document.getElementById('upGeneratedId').dataset.raw)" class="text-yellow-300 hover:text-white" title="Copy ID"><i class="fas fa-copy"></i></button>
+                            </span>
+                            <span id="upLinkStatusBadge" class="text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Room Linked</span>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-300 space-y-1 bg-white/5 p-3 rounded-2xl border border-white/10">
+                        <p><i class="fas fa-phone text-blue-400 mr-2 w-4"></i><span id="upMobile" class="font-bold text-white">--</span></p>
+                        <p><i class="fas fa-envelope text-blue-400 mr-2 w-4"></i><span id="upEmail" class="font-medium">--</span></p>
+                        <p><i class="fas fa-location-dot text-red-400 mr-2 w-4"></i><span id="upLocation" class="font-medium">--</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Linked Room / Property Details Section -->
+            <div id="linkedPropertyContainer" class="p-4 sm:p-5 bg-slate-50 border-t border-slate-100"></div>
+        </section>
+
+        <!-- HOME PAGE CARD 2: CUSTOMER CARE LIVE AUDIO CALL & HELPLINE BANNER -->
+        <section class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 text-xl">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-emerald-100">Customer Care Live Voice Support</p>
+                    <p class="text-lg font-black tracking-wide">8866653002 <span class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full ml-1">Free Web Call</span></p>
+                    <p class="text-[11px] text-emerald-100">Direct agent se audio call par baat karein (Aapki profile CRM par auto-open hogi)</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="initiateSupportWebCall()" class="bg-white text-emerald-900 font-black px-4 py-2.5 rounded-xl text-xs shadow-lg hover:bg-emerald-50 transition flex items-center gap-1.5">
+                    <i class="fas fa-phone-volume text-emerald-600"></i> Call Agent Now
+                </button>
+                <a id="waHelplineBtn" href="https://wa.me/918866653002?text=Hello%20Rent%20Easy%20Support%2C%20mujhe%20apni%20complaint%20ka%20status%20jaanna%20hai." target="_blank" rel="noopener noreferrer" class="bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow hover:bg-black transition flex items-center gap-1.5">
+                    <i class="fab fa-whatsapp text-green-400 text-sm"></i> WhatsApp
+                </a>
+            </div>
+        </section>
+
+        <!-- HOME PAGE CARD 3: RAISE NEW COMPLAINT (AUTO-FILLED + MULTI-ISSUE CATEGORY SELECTOR) -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-file-circle-plus text-blue-600"></i> Nayi Complaint Darj Karein
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Aapki ID aur details automatic fill ho gayi hain — category chunein aur problem likhein</p>
+                </div>
+                <span class="text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full uppercase">Auto-Filled</span>
+            </div>
+
+            <!-- Auto-Filled Read-Only Summary Strip -->
+            <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">User Type</p>
+                    <p id="afRole" class="font-black text-blue-700 mt-0.5">--</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Generated ID</p>
+                    <p id="afId" class="font-mono font-black text-slate-800 mt-0.5 truncate">--</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Name &amp; Mobile</p>
+                    <p id="afNameMob" class="font-bold text-slate-800 mt-0.5 truncate">--</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Linked Unit</p>
+                    <p id="afUnit" class="font-bold text-slate-800 mt-0.5 truncate">Only ID</p>
+                </div>
+            </div>
+
+            <!-- Optional Room Selector (if multiple rooms linked) -->
+            <div id="complaintRoomSelectWrap" class="hidden mb-4">
+                <label class="block text-xs font-black text-slate-600 uppercase tracking-wider mb-1.5">Select House / Room (Optional)</label>
+                <select id="complaintRoomSelect" onchange="onComplaintRoomChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-800 outline-none focus:border-blue-500"></select>
+            </div>
+
+            <!-- Multi-Issue Category Selector -->
+            <div class="mb-4">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-xs font-black text-slate-600 uppercase tracking-wider">Select Issue Category *</label>
+                    <span id="selectedCategoryTag" class="text-[11px] font-black text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">Payment Issue</span>
+                </div>
+                <div id="categoryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <button type="button" class="cat-card active" onclick="selectComplaintCategory('Payment Issue', this)">
+                        <i class="fas fa-wallet cat-icon text-blue-600 w-4 text-center"></i>
+                        <span>Payment Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Website Detail Issue', this)">
+                        <i class="fas fa-globe cat-icon text-indigo-600 w-4 text-center"></i>
+                        <span>Website Detail Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Rent / Billing & Penalty Issue', this)">
+                        <i class="fas fa-file-invoice-dollar cat-icon text-emerald-600 w-4 text-center"></i>
+                        <span>Rent / Billing Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Deposit / Wallet / Plan Issue', this)">
+                        <i class="fas fa-vault cat-icon text-amber-600 w-4 text-center"></i>
+                        <span>Deposit / Plan Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Electricity / Meter Reading Issue', this)">
+                        <i class="fas fa-bolt cat-icon text-yellow-500 w-4 text-center"></i>
+                        <span>Electricity / Meter Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Water / Plumbing Issue', this)">
+                        <i class="fas fa-faucet-drip cat-icon text-cyan-600 w-4 text-center"></i>
+                        <span>Water / Plumbing Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room / Property Maintenance', this)">
+                        <i class="fas fa-screwdriver-wrench cat-icon text-orange-600 w-4 text-center"></i>
+                        <span>Room Maintenance</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Room ID Link / Unlink Issue', this)">
+                        <i class="fas fa-link-slash cat-icon text-purple-600 w-4 text-center"></i>
+                        <span>Room ID Link / Unlink</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Login / Account Access Issue', this)">
+                        <i class="fas fa-user-lock cat-icon text-rose-600 w-4 text-center"></i>
+                        <span>Login / Account Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('Map Location / Address Issue', this)">
+                        <i class="fas fa-map-location-dot cat-icon text-red-600 w-4 text-center"></i>
+                        <span>Map / Address Issue</span>
+                    </button>
+                    <button type="button" class="cat-card" onclick="selectComplaintCategory('PDF Invoice / Receipt Issue', this)">
+                        <i class="fas fa-file-pdf cat-icon text-red-500 w-4 text-center"></i>
+                        <span>Invoice / Receipt Issue</span>
+                    </button>
+                    <button type="button" class="cat-card border-dashed border-slate-300" onclick="selectComplaintCategory('Another Issue (Not Confirm)', this)">
+                        <i class="fas fa-circle-question cat-icon text-slate-500 w-4 text-center"></i>
+                        <span>Another Issue (Not Confirm)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-black text-slate-600 uppercase tracking-wider mb-1">Complaint Description *</label>
+                <textarea id="cmpDescription" rows="3" placeholder="Apni problem ki poori detail yahan likhein..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:bg-white"></textarea>
+            </div>
+
+            <button onclick="submitUserComplaint()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl shadow-lg transition text-base flex items-center justify-center gap-2">
+                <i class="fas fa-paper-plane"></i> Submit Complaint &amp; Get Reference ID
+            </button>
+        </section>
+
+        <!-- HOME PAGE CARD 4: MY COMPLAINTS & LIVE STATUS TRACKER -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-list-check text-indigo-600"></i> My Complaints &amp; Status
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Status: Open • Close • Resolve • Forward (Date &amp; Time ke sath)</p>
+                </div>
+                <div class="flex gap-1.5">
+                    <input type="text" id="userTrackRefInput" placeholder="Search Ref ID..." oninput="renderUserComplaints()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none focus:border-blue-500 w-40 sm:w-48">
+                </div>
+            </div>
+
+            <!-- Status Filter Tabs -->
+            <div class="flex gap-1.5 overflow-x-auto scrollbar-hide pb-3 mb-3">
+                <button onclick="setUserStatusFilter('All', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-900 text-white">All</button>
+                <button onclick="setUserStatusFilter('Open', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Open</button>
+                <button onclick="setUserStatusFilter('Close', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Close</button>
+                <button onclick="setUserStatusFilter('Resolve', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Resolve</button>
+                <button onclick="setUserStatusFilter('Forward', this)" class="u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Forward</button>
+            </div>
+
+            <div id="userComplaintsList" class="space-y-3">
+                <p class="text-center text-slate-400 text-sm py-8 font-bold">Loading complaints...</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- ================= COMPLAINT REFERENCE ID GENERATED MODAL ================= -->
+<div id="refSuccessModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4 z-[90]">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm modal-content shadow-2xl border-t-4 border-emerald-500 text-center">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-3xl">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h3 class="text-xl font-black text-slate-800">Complaint Registered!</h3>
+        <p class="text-xs text-slate-500 mt-1">Aapki complaint darj ho gayi hai. Status check karne ke liye Reference ID save rakhein:</p>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 my-4 border border-slate-700">
+            <p class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">Complaint Reference ID</p>
+            <div class="flex items-center justify-center gap-2">
+                <span id="modalRefIdText" class="text-xl font-mono font-black tracking-wider text-yellow-300">CMP-000000</span>
+                <button onclick="copyText(document.getElementById('modalRefIdText').innerText)" class="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg text-xs font-bold">
+                    <i class="fas fa-copy"></i>
+                </button>
+            </div>
+            <p id="modalRefCategory" class="text-xs text-blue-200 font-bold mt-1.5">--</p>
+            <p id="modalRefDateTime" class="text-[11px] text-slate-300 mt-1 font-medium">--</p>
+            <span class="inline-block mt-2 bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">Status: Open</span>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 text-xs text-emerald-900">
+            <p class="font-bold">Customer Care Helpline: <button type="button" onclick="document.getElementById('refSuccessModal').classList.add('hidden'); initiateSupportWebCall();" class="underline font-black text-emerald-700">Live Call Now</button> / 8866653002</p>
+        </div>
+
+        <button onclick="document.getElementById('refSuccessModal').classList.add('hidden')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-xl shadow-lg text-sm">Done</button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
+    authDomain: "rent-easy-web.firebaseapp.com",
+    projectId: "rent-easy-web",
+    storageBucket: "rent-easy-web.firebasestorage.app",
+    messagingSenderId: "441449420109",
+    appId: "1:441449420109:web:81c8c5293c0e7fe8795304"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ================= STATE ================= */
+let userSession = null;
+let selectedCategory = 'Payment Issue';
+let userComplaintsCache = [];
+let userStatusFilter = 'All';
+let userComplaintsUnsub = null;
+
+/* ================= WEBRTC CALLING STATE ================= */
+let callerPeer = null;
+let callerLocalStream = null;
+let callerMediaCall = null;
+let activeCallId = null;
+let activeCallUnsub = null;
+let sequentialTransferTimer = null;
+let callDurationInterval = null;
+let callSeconds = 0;
+let isCallerMicMuted = false;
+let currentRingingAgentId = null;
+
+/* ================= UI HELPERS ================= */
+window.showLoader = (txt = 'Loading...') => {
+    document.getElementById('loaderText').innerText = txt;
+    document.getElementById('globalLoader').classList.remove('hidden');
+};
+window.hideLoader = () => document.getElementById('globalLoader').classList.add('hidden');
+
+window.showAlert = (type, title, msg, cb) => {
+    const ab = document.getElementById('customAlert');
+    const box = document.getElementById('alertBox');
+    const icon = document.getElementById('alertIcon');
+    const btn = document.getElementById('closeAlertBtn');
+    if (type === 'error') {
+        icon.innerText = '❌';
+        box.className = 'bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 border-red-500';
+        btn.className = 'w-full bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-700 shadow-md text-sm';
+    } else {
+        icon.innerText = '✅';
+        box.className = 'bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 border-emerald-500';
+        btn.className = 'w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 shadow-md text-sm';
+    }
+    document.getElementById('alertTitle').innerText = title;
+    document.getElementById('alertMessage').innerText = msg;
+    ab.classList.remove('hidden');
+    btn.onclick = () => { ab.classList.add('hidden'); if (cb) cb(); };
+};
+
+window.copyText = async (txt) => {
+    if (!txt) return;
+    try {
+        await navigator.clipboard.writeText(txt);
+        showAlert('success', 'Copied!', `"${txt}" copy ho gaya.`);
+    } catch (e) {
+        prompt('Copy ID:', txt);
+    }
+};
+
+function getFormattedNow() {
+    const now = new Date();
+    return {
+        iso: now.toISOString(),
+        dateStr: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        timeStr: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }),
+        stampCode: `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    };
+}
+
+function getStatusBadgeHtml(status) {
+    const s = (status || 'Open').toLowerCase();
+    if (s === 'forward') return `<span class="bg-purple-100 text-purple-800 border border-purple-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">🟣 Forward</span>`;
+    if (s === 'resolve') return `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">🟢 Resolve</span>`;
+    if (s === 'close') return `<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">⚫ Close</span>`;
+    return `<span class="bg-blue-100 text-blue-800 border border-blue-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">🔵 Open</span>`;
+}
+
+/* ================= DEVICE DETECTION (MOBILE DIRECT vs PC MIC + HEADPHONE CHECK) ================= */
+function isMobileDevice() {
+    const ua = navigator.userAgent || '';
+    const mobileRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
+    const isSmallTouch = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth <= 900;
+    return mobileRegex.test(ua) || isSmallTouch;
+}
+
+async function verifyHardwareBeforeCall() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return { ok: false, isMobile: isMobileDevice(), hasMic: false, hasOutput: false, reason: 'Browser audio support उपलब्ध nahi hai.' };
+    }
+
+    const mobile = isMobileDevice();
+    let stream = null;
+    let hasMic = false;
+    let hasOutput = false;
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const audioTracks = stream.getAudioTracks();
+        hasMic = audioTracks.length > 0 && audioTracks[0].readyState === 'live';
+    } catch (e) {
+        hasMic = false;
+    }
+
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const inputs = devices.filter(d => d.kind === 'audioinput' && d.deviceId !== '');
+        const outputs = devices.filter(d => d.kind === 'audiooutput' && d.deviceId !== '');
+        if (!hasMic && inputs.length > 0) hasMic = true;
+        hasOutput = outputs.length > 0;
+    } catch (e) {
+        hasOutput = mobile;
+    }
+
+    // Mobile par direct call lag jayegi (sirf mic permission zaroori hai)
+    if (mobile) {
+        if (!hasMic) {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            return { ok: false, isMobile: true, hasMic: false, hasOutput: true, reason: 'Phone ka Microphone permission allow karein.' };
+        }
+        return { ok: true, isMobile: true, hasMic: true, hasOutput: true, stream };
+    }
+
+    // PC par Mic aur Headphone/Audio Output dono check honge
+    if (!hasMic || !hasOutput) {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        return {
+            ok: false,
+            isMobile: false,
+            hasMic,
+            hasOutput,
+            reason: !hasMic && !hasOutput
+                ? 'PC par Mic aur Headphone dono connect nahi mile.'
+                : (!hasMic ? 'PC par Microphone connect nahi hai.' : 'PC par Headphone / Audio Output connect nahi hai.')
+        };
+    }
+
+    return { ok: true, isMobile: false, hasMic: true, hasOutput: true, stream };
+}
+
+function showPcQrFallbackModal(checkResult) {
+    document.getElementById('pcHardwareReasonText').innerText =
+        `${checkResult.reason} Apne mobile phone se yeh QR code scan karein — phone par direct live audio call lag jayegi.`;
+
+    const micBadge = document.getElementById('pcMicStatusBadge');
+    const outBadge = document.getElementById('pcHeadphoneStatusBadge');
+
+    micBadge.className = checkResult.hasMic
+        ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 py-1.5 px-2 rounded-xl'
+        : 'bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl';
+    micBadge.innerText = checkResult.hasMic ? 'Mic: Connected ✅' : 'Mic: Missing ❌';
+
+    outBadge.className = checkResult.hasOutput
+        ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 py-1.5 px-2 rounded-xl'
+        : 'bg-red-50 border border-red-200 text-red-700 py-1.5 px-2 rounded-xl';
+    outBadge.innerText = checkResult.hasOutput ? 'Headphone: Connected ✅' : 'Headphone: Missing ❌';
+
+    // Build mobile auto-call URL carrying current customer session if logged in
+    const urlObj = new URL(window.location.href);
+    urlObj.searchParams.set('autoCall', '1');
+    if (userSession) {
+        if (userSession.role) urlObj.searchParams.set('role', userSession.role);
+        if (userSession.generatedId) urlObj.searchParams.set('autoId', userSession.generatedId);
+        if (userSession.uid) urlObj.searchParams.set('uid', userSession.uid);
+    }
+
+    const qrBox = document.getElementById('pcCallQrBox');
+    qrBox.innerHTML = '';
+    if (window.QRCode) {
+        new QRCode(qrBox, {
+            text: urlObj.toString(),
+            width: 170,
+            height: 170,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    } else {
+        qrBox.innerHTML = `<p class="text-[11px] font-mono break-all p-2">${urlObj.toString()}</p>`;
+    }
+
+    document.getElementById('pcQrCallModal').classList.remove('hidden');
+}
+
+window.closePcQrModal = () => {
+    document.getElementById('pcQrCallModal').classList.add('hidden');
+};
+
+/* ================= GOOGLE MEET STYLE AUDIO CALL ENGINE (4.5 SEC SEQUENTIAL ROUTING) ================= */
+window.initiateSupportWebCall = async (fromRetryBtn = false) => {
+    if (activeCallId) return;
+    closePcQrModal();
+
+    showLoader('Checking Mic & Audio Devices...');
+    const hw = await verifyHardwareBeforeCall();
+    hideLoader();
+
+    if (!hw.ok) {
+        if (hw.isMobile) {
+            return showAlert('error', 'Mic Permission Required', hw.reason);
+        } else {
+            return showPcQrFallbackModal(hw);
+        }
+    }
+
+    callerLocalStream = hw.stream;
+    isCallerMicMuted = false;
+    document.getElementById('callerMuteIcon').className = 'fas fa-microphone';
+    document.getElementById('btnToggleCallerMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+
+    // Open Google-Meet style call UI
+    document.getElementById('callDeviceTag').innerText = hw.isMobile ? 'Mobile Voice' : 'PC Headset Voice';
+    document.getElementById('callAgentTitle').innerText = 'Customer Care Desk';
+    document.getElementById('callStatusSubtitle').innerText = 'Connecting audio line...';
+    document.getElementById('callTimerText').innerText = '00:00';
+    document.getElementById('liveWebCallModal').classList.remove('hidden');
+
+    // Initialize PeerJS (Audio-only STUN)
+    const randSuffix = Math.floor(1000 + Math.random() * 9000);
+    const myPeerId = `re-caller-${Date.now()}-${randSuffix}`;
+
+    callerPeer = new Peer(myPeerId, {
+        config: {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+        }
+    });
+
+    // Listen for incoming WebRTC media stream from the Agent who accepts
+    callerPeer.on('call', (incomingMediaCall) => {
+        callerMediaCall = incomingMediaCall;
+        incomingMediaCall.answer(callerLocalStream);
+        incomingMediaCall.on('stream', (remoteStream) => {
+            const audioEl = document.getElementById('remoteAgentAudio');
+            audioEl.srcObject = remoteStream;
+            audioEl.play().catch(() => {});
+        });
+    });
+
+    callerPeer.on('error', (err) => {
+        console.warn('Caller PeerJS note:', err);
+    });
+
+    callerPeer.on('open', async (openPeerId) => {
+        await createCallSessionAndRouteSequentially(openPeerId);
+    });
+};
+
+async function createCallSessionAndRouteSequentially(callerPeerId) {
+    const nowObj = getFormattedNow();
+    const callId = `CALL-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+    activeCallId = callId;
+
+    const firstRoom = (userSession?.linkedRooms && userSession.linkedRooms[0]) ? userSession.linkedRooms[0] : null;
+    const callerPayload = {
+        callId,
+        callerPeerId,
+        callerRole: userSession?.role || 'guest',
+        callerGeneratedId: userSession?.generatedId || 'GUEST-CALLER',
+        callerUid: userSession?.uid || '',
+        callerName: userSession?.name || 'Guest Customer',
+        callerMobile: userSession?.mobile || '',
+        callerEmail: userSession?.email || '',
+        callerCity: userSession?.city || '',
+        houseName: firstRoom?.houseName || '',
+        roomNumber: firstRoom?.roomNumber || '',
+        status: 'ringing',
+        targetAgentId: '',
+        targetAgentName: '',
+        targetAgentPeerId: '',
+        triedAgents: [],
+        ringStartedAt: Date.now(),
+        answeredByAgentId: '',
+        answeredByAgentName: '',
+        createdAt: nowObj.iso,
+        dateStr: nowObj.dateStr,
+        timeStr: nowObj.timeStr
+    };
+
+    try {
+        await setDoc(doc(db, 'call_sessions', callId), callerPayload);
+    } catch (e) {
+        await endWebSupportCall('error');
+        return showAlert('error', 'Call Setup Error', 'Firestore call_sessions permission check karein: ' + e.message);
+    }
+
+    // Watch call_sessions doc for agent acceptance or termination
+    activeCallUnsub = onSnapshot(doc(db, 'call_sessions', callId), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+
+        if (data.status === 'connected') {
+            if (sequentialTransferTimer) {
+                clearTimeout(sequentialTransferTimer);
+                sequentialTransferTimer = null;
+            }
+            document.getElementById('callAgentTitle').innerText = data.answeredByAgentName || 'Support Agent';
+            document.getElementById('callStatusSubtitle').innerText = `Connected (${data.answeredByAgentId || 'CRM'}) • Live Audio`;
+            document.getElementById('callRoutingHint').innerText = 'Aapki account details CRM desk par open ho chuki hain.';
+            startCallTimer();
+        } else if (data.status === 'ended' || data.status === 'rejected') {
+            endWebSupportCall('ended_by_agent', false);
+        }
+    });
+
+    // Begin 4.5-second sequential agent routing
+    await routeToNextAvailableAgent(callId, []);
+}
+
+async function routeToNextAvailableAgent(callId, triedList) {
+    if (!activeCallId || activeCallId !== callId) return;
+
+    // Release previous ringing agent back to available if they did not answer
+    if (currentRingingAgentId) {
+        try {
+            const prevRef = doc(db, 'call_agents', currentRingingAgentId);
+            const prevSnap = await getDoc(prevRef);
+            if (prevSnap.exists() && prevSnap.data().currentCallId === callId && prevSnap.data().status === 'ringing') {
+                await updateDoc(prevRef, { status: 'available', currentCallId: '' });
+            }
+        } catch (e) {}
+        currentRingingAgentId = null;
+    }
+
+    // Fetch all currently online & available CRM agents (fresh heartbeat within 40 seconds)
+    let availableAgents = [];
+    try {
+        const snap = await getDocs(query(collection(db, 'call_agents'), where('status', '==', 'available')));
+        const nowMs = Date.now();
+        snap.forEach(d => {
+            const ag = d.data();
+            const isFresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 45000;
+            if (isFresh && ag.peerId && !triedList.includes(ag.agentUniqueId)) {
+                availableAgents.push(ag);
+            }
+        });
+        availableAgents.sort((a, b) => (Number(a.lastHeartbeat) || 0) - (Number(b.lastHeartbeat) || 0));
+    } catch (e) {
+        console.warn('Fetch agents error:', e);
+    }
+
+    if (availableAgents.length === 0) {
+        const msg = triedList.length === 0
+            ? 'Abhi koi bhi CRM agent call dialer par online/available nahi hai. Kripya neeche complaint submit karein ya thodi der baad call karein.'
+            : 'Sabhi available agents ko ring kiya gaya par abhi koi free nahi hai. Aapki call missed log ho gayi hai, agent jald call back karega.';
+        try {
+            await updateDoc(doc(db, 'call_sessions', callId), {
+                status: triedList.length === 0 ? 'no_agents' : 'missed',
+                targetAgentId: '',
+                endedAt: new Date().toISOString()
+            });
+        } catch (e) {}
+        await endWebSupportCall('no_answer', false);
+        return showAlert('error', 'Agents Unavailable', msg);
+    }
+
+    // Pick next free agent and lock them as "ringing"
+    const nextAgent = availableAgents[0];
+    const updatedTried = [...triedList, nextAgent.agentUniqueId];
+    currentRingingAgentId = nextAgent.agentUniqueId;
+
+    document.getElementById('callAgentTitle').innerText = nextAgent.agentName || 'Support Agent';
+    document.getElementById('callStatusSubtitle').innerText = `Ringing ${nextAgent.agentName} (${updatedTried.length})...`;
+
+    try {
+        await updateDoc(doc(db, 'call_agents', nextAgent.agentUniqueId), {
+            status: 'ringing',
+            currentCallId: callId
+        });
+
+        await updateDoc(doc(db, 'call_sessions', callId), {
+            status: 'ringing',
+            targetAgentId: nextAgent.agentUniqueId,
+            targetAgentName: nextAgent.agentName || 'Agent',
+            targetAgentPeerId: nextAgent.peerId,
+            triedAgents: updatedTried,
+            ringStartedAt: Date.now()
+        });
+    } catch (e) {
+        // Collision occurred; immediately try next agent
+        return routeToNextAvailableAgent(callId, updatedTried);
+    }
+
+    // Wait 4.5 seconds (4500ms); if not answered, auto-transfer to next available agent
+    sequentialTransferTimer = setTimeout(() => {
+        routeToNextAvailableAgent(callId, updatedTried);
+    }, 4500);
+}
+
+function startCallTimer() {
+    if (callDurationInterval) return;
+    callSeconds = 0;
+    callDurationInterval = setInterval(() => {
+        callSeconds++;
+        const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const secs = String(callSeconds % 60).padStart(2, '0');
+        document.getElementById('callTimerText').innerText = `${mins}:${secs}`;
+    }, 1000);
+}
+
+window.toggleCallerMicMute = () => {
+    if (!callerLocalStream) return;
+    isCallerMicMuted = !isCallerMicMuted;
+    callerLocalStream.getAudioTracks().forEach(t => { t.enabled = !isCallerMicMuted; });
+    const btn = document.getElementById('btnToggleCallerMute');
+    const icon = document.getElementById('callerMuteIcon');
+    if (isCallerMicMuted) {
+        icon.className = 'fas fa-microphone-slash';
+        btn.className = 'w-14 h-14 rounded-full bg-red-600/80 border border-red-400 text-white text-lg flex items-center justify-center transition shadow-lg';
+    } else {
+        icon.className = 'fas fa-microphone';
+        btn.className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+    }
+};
+
+window.endWebSupportCall = async (reason = 'ended_by_caller', updateDocFlag = true) => {
+    const closingCallId = activeCallId;
+    activeCallId = null;
+
+    if (sequentialTransferTimer) {
+        clearTimeout(sequentialTransferTimer);
+        sequentialTransferTimer = null;
+    }
+    if (callDurationInterval) {
+        clearInterval(callDurationInterval);
+        callDurationInterval = null;
+    }
+    if (activeCallUnsub) {
+        activeCallUnsub();
+        activeCallUnsub = null;
+    }
+
+    if (currentRingingAgentId) {
+        try {
+            const agRef = doc(db, 'call_agents', currentRingingAgentId);
+            const agSnap = await getDoc(agRef);
+            if (agSnap.exists() && agSnap.data().currentCallId === closingCallId) {
+                await updateDoc(agRef, { status: 'available', currentCallId: '' });
+            }
+        } catch (e) {}
+        currentRingingAgentId = null;
+    }
+
+    if (closingCallId && updateDocFlag) {
+        try {
+            await updateDoc(doc(db, 'call_sessions', closingCallId), {
+                status: 'ended',
+                endedAt: new Date().toISOString(),
+                endReason: reason
+            });
+        } catch (e) {}
+    }
+
+    if (callerMediaCall) {
+        try { callerMediaCall.close(); } catch (e) {}
+        callerMediaCall = null;
+    }
+    if (callerPeer) {
+        try { callerPeer.destroy(); } catch (e) {}
+        callerPeer = null;
+    }
+    if (callerLocalStream) {
+        callerLocalStream.getTracks().forEach(t => t.stop());
+        callerLocalStream = null;
+    }
+
+    document.getElementById('liveWebCallModal').classList.add('hidden');
+};
+
+window.addEventListener('beforeunload', () => {
+    if (activeCallId) {
+        endWebSupportCall('tab_closed', true);
+    }
+});
+
+/* ================= LOGIN SUB-TABS & FORMAT PREVIEW ================= */
+window.switchUserSubLogin = (sub) => {
+    const idBtn = document.getElementById('subBtnIdLogin');
+    const emBtn = document.getElementById('subBtnEmailLogin');
+    const idBox = document.getElementById('userIdLoginBox');
+    const emBox = document.getElementById('userEmailLoginBox');
+    if (sub === 'email') {
+        emBtn.className = 'flex-1 py-2.5 rounded-xl text-xs font-black border-2 border-blue-600 bg-blue-50 text-blue-700';
+        idBtn.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600';
+        emBox.classList.remove('hidden');
+        idBox.classList.add('hidden');
+    } else {
+        idBtn.className = 'flex-1 py-2.5 rounded-xl text-xs font-black border-2 border-blue-600 bg-blue-50 text-blue-700';
+        emBtn.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600';
+        idBox.classList.remove('hidden');
+        emBox.classList.add('hidden');
+    }
+};
+
+window.previewDetectedIdFormat = (val) => {
+    const hint = document.getElementById('idFormatHint');
+    const clean = (val || '').trim().toUpperCase();
+    if (!clean) { hint.classList.add('hidden'); return; }
+    hint.classList.remove('hidden');
+    if (clean.startsWith('RE-OWN-')) {
+        hint.className = 'mb-3 text-xs font-bold px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200';
+        hint.innerHTML = '<i class="fas fa-building mr-1.5"></i>Detected Format: <strong>Room Owner ID</strong>';
+    } else {
+        hint.className = 'mb-3 text-xs font-bold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+        hint.innerHTML = '<i class="fas fa-house-user mr-1.5"></i>Detected Format: <strong>Rental (Tenant) ID</strong>';
+    }
+};
+
+/* ================= AUTO-DETECTION & RESOLVERS (ROOM OWNER vs RENTAL) ================= */
+async function resolveOwnerByUidOrId(uid, generatedId) {
+    const targetId = (generatedId || '').trim().toUpperCase();
+    const targetPrefix = targetId.startsWith('RE-OWN-') ? targetId.replace('RE-OWN-', '') : '';
+    let ownerUid = uid || null;
+    let ownerData = null;
+    let permissionBlocked = false;
+
+    try {
+        if (ownerUid) {
+            const snap = await getDoc(doc(db, "users", ownerUid));
+            if (snap.exists()) ownerData = snap.data();
+        }
+        if (!ownerData && targetId) {
+            const uSnaps = await getDocs(collection(db, "users"));
+            uSnaps.forEach(d => {
+                const gen = "RE-OWN-" + d.id.substring(0, 6).toUpperCase();
+                if (gen === targetId) {
+                    ownerUid = d.id;
+                    ownerData = d.data();
+                }
+            });
+        }
+    } catch (e) {
+        if ((e.code || '').includes('permission') || (e.message || '').toLowerCase().includes('permission')) {
+            permissionBlocked = true;
+        }
+    }
+
+    const linkedRooms = [];
+    let fallbackOwnerName = '';
+    try {
+        const hSnaps = ownerUid
+            ? await getDocs(query(collection(db, "houses"), where("ownerId", "==", ownerUid)))
+            : await getDocs(collection(db, "houses"));
+
+        for (const hDoc of hSnaps.docs) {
+            const hd = hDoc.data();
+            if (hd.isDeleted) continue;
+            const hOwnerId = hd.ownerId || '';
+            const hGenId = hOwnerId ? ("RE-OWN-" + hOwnerId.substring(0, 6).toUpperCase()) : '';
+
+            const isMatch = (ownerUid && hOwnerId === ownerUid) ||
+                            (targetId && hGenId === targetId) ||
+                            (targetPrefix && hOwnerId.substring(0, 6).toUpperCase() === targetPrefix);
+
+            if (isMatch) {
+                if (!ownerUid) ownerUid = hOwnerId;
+                if (!fallbackOwnerName && hd.ownerName) fallbackOwnerName = hd.ownerName;
+
+                const rSnaps = await getDocs(collection(db, "houses", hDoc.id, "rooms"));
+                rSnaps.forEach(rDoc => {
+                    const rd = rDoc.data();
+                    if (rd.isDeleted) return;
+                    linkedRooms.push({
+                        houseId: hDoc.id,
+                        houseName: hd.houseName || 'Property',
+                        address: hd.address || '',
+                        pincode: hd.pincode || '',
+                        roomId: rDoc.id,
+                        roomNumber: rd.roomNumber || '--',
+                        configSize: rd.configSize || '',
+                        occupancyStatus: rd.occupancyStatus || 'Vacant',
+                        tenantName: rd.tenantName || '',
+                        tenantUniqueId: rd.tenantUniqueId || ''
+                    });
+                });
+            }
+        }
+    } catch (e) {
+        console.warn('Owner houses fetch:', e);
+    }
+
+    if (!ownerData && ownerUid) {
+        try {
+            const singleSnap = await getDoc(doc(db, "users", ownerUid));
+            if (singleSnap.exists()) {
+                ownerData = singleSnap.data();
+                permissionBlocked = false;
+            }
+        } catch (e) {}
+    }
+
+    if (!ownerData && linkedRooms.length === 0) {
+        if (permissionBlocked) {
+            throw new Error("Firebase Firestore Rules mein 'users' collection par read permission band hai. Firestore Rules publish karein.");
+        }
+        return null;
+    }
+
+    const finalGenId = "RE-OWN-" + ownerUid.substring(0, 6).toUpperCase();
+    return {
+        role: 'owner',
+        generatedId: finalGenId,
+        uid: ownerUid,
+        name: ownerData?.ownerName || fallbackOwnerName || 'Room Owner',
+        mobile: ownerData?.mobileNumber || '',
+        email: ownerData?.emailId || '',
+        city: ownerData?.city || '',
+        state: ownerData?.state || '',
+        pincode: ownerData?.pincode || '',
+        linkedRooms
+    };
+}
+
+async function resolveRentalByUidOrId(uid, generatedId, preferredRoomPath) {
+    const targetId = (generatedId || '').trim().toUpperCase();
+    let tenantProfile = null;
+    if (uid) {
+        try {
+            const tSnap = await getDoc(doc(db, "tenants", uid));
+            if (tSnap.exists()) tenantProfile = tSnap.data();
+        } catch (e) {}
+    }
+
+    const linkedRooms = [];
+    let matchedRoom = null;
+
+    const hSnaps = await getDocs(collection(db, "houses"));
+    for (const hDoc of hSnaps.docs) {
+        const hd = hDoc.data();
+        if (hd.isDeleted) continue;
+        const rSnaps = await getDocs(collection(db, "houses", hDoc.id, "rooms"));
+        for (const rDoc of rSnaps.docs) {
+            const rd = rDoc.data();
+            if (rd.isDeleted) continue;
+            const path = `houses/${hDoc.id}/rooms/${rDoc.id}`;
+            const rUnitId = (rd.tenantUniqueId || '').trim().toUpperCase();
+
+            const isIdMatch = targetId && rUnitId === targetId;
+            const isPathMatch = (preferredRoomPath && preferredRoomPath === path) ||
+                (tenantProfile?.linkedRooms && tenantProfile.linkedRooms.includes(path));
+            const isEmailMatch = tenantProfile?.email && rd.accessEmail &&
+                tenantProfile.email.toLowerCase() === rd.accessEmail.toLowerCase() &&
+                rd.occupancyStatus === 'Occupied';
+
+            if (isIdMatch || isPathMatch || isEmailMatch) {
+                let ownerInfo = {};
+                if (hd.ownerId) {
+                    try {
+                        const oSnap = await getDoc(doc(db, "users", hd.ownerId));
+                        if (oSnap.exists()) ownerInfo = oSnap.data();
+                    } catch (e) {}
+                }
+                const roomObj = {
+                    houseId: hDoc.id,
+                    houseName: hd.houseName || 'Property',
+                    address: hd.address || '',
+                    city: hd.city || '',
+                    state: hd.state || '',
+                    pincode: hd.pincode || '',
+                    roomId: rDoc.id,
+                    roomNumber: rd.roomNumber || '--',
+                    propertyType: rd.propertyType || 'Residential',
+                    configSize: rd.configSize || 'Standard',
+                    tenantUniqueId: rd.tenantUniqueId || targetId,
+                    tenantName: rd.tenantName || '',
+                    tenantMobile: rd.tenantMobile || '',
+                    tenantEmail: rd.tenantEmail || rd.accessEmail || '',
+                    ownerId: hd.ownerId || '',
+                    ownerName: ownerInfo.ownerName || 'Owner',
+                    ownerMobile: ownerInfo.mobileNumber || ''
+                };
+                linkedRooms.push(roomObj);
+                if (isIdMatch || preferredRoomPath === path || !matchedRoom) matchedRoom = roomObj;
+            }
+        }
+    }
+
+    if (!matchedRoom && !tenantProfile) return null;
+
+    const finalGenId = matchedRoom?.tenantUniqueId || targetId || ('TNT-' + (uid || '').substring(0, 6).toUpperCase());
+    return {
+        role: 'rental',
+        generatedId: finalGenId,
+        uid: uid || '',
+        name: tenantProfile?.fullName || matchedRoom?.tenantName || 'Rental User',
+        mobile: tenantProfile?.mobile || matchedRoom?.tenantMobile || '',
+        email: tenantProfile?.email || matchedRoom?.tenantEmail || '',
+        city: tenantProfile?.city || matchedRoom?.city || '',
+        state: tenantProfile?.state || matchedRoom?.state || '',
+        pincode: matchedRoom?.pincode || '',
+        linkedRooms
+    };
+}
+
+/* ================= USER LOGIN HANDLERS ================= */
+window.loginWithGeneratedId = async () => {
+    const rawId = document.getElementById('loginGeneratedId').value.trim().toUpperCase();
+    if (!rawId) return showAlert('error', 'ID Required', 'Apni Room Owner ID ya Rental Unit ID daalein.');
+
+    showLoader('Auto-detecting ID...');
+    try {
+        let session = null;
+        if (rawId.startsWith('RE-OWN-')) {
+            session = await resolveOwnerByUidOrId(null, rawId);
+        } else {
+            session = await resolveRentalByUidOrId(null, rawId, null);
+            if (!session) session = await resolveOwnerByUidOrId(null, rawId);
+        }
+        hideLoader();
+        if (!session) {
+            return showAlert('error', 'ID Not Found', `"${rawId}" database mein nahi mila. Kripya apni sahi generated ID check karein.`);
+        }
+        activateUserPortal(session);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Error', e.message);
+    }
+};
+
+window.loginWithEmailPassword = async () => {
+    const email = document.getElementById('loginUserEmail').value.trim();
+    const pass = document.getElementById('loginUserPassword').value;
+    if (!email || !pass) return showAlert('error', 'Required', 'Email aur Password dono daalein.');
+
+    showLoader('Signing in & detecting role...');
+    try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        let session = await resolveOwnerByUidOrId(cred.user.uid, null);
+        if (!session) session = await resolveRentalByUidOrId(cred.user.uid, null, null);
+        hideLoader();
+        if (!session) {
+            return showAlert('error', 'Profile Not Found', 'Is email se koi Room Owner ya Rental account linked nahi mila.');
+        }
+        activateUserPortal(session);
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Login Failed', e.message.replace('Firebase: ', ''));
+    }
+};
+
+function activateUserPortal(session) {
+    userSession = session;
+    sessionStorage.setItem('re_complaint_user', JSON.stringify(session));
+
+    document.getElementById('loginPortalView').classList.add('hidden');
+    document.getElementById('userPortalView').classList.remove('hidden');
+
+    const isOwner = session.role === 'owner';
+    document.getElementById('userHeaderIcon').className = isOwner ? 'fas fa-building text-lg' : 'fas fa-house-user text-lg';
+    document.getElementById('userRoleBadge').innerText = isOwner ? 'ROOM OWNER' : 'RENTAL';
+    document.getElementById('userRoleBadge').className = isOwner
+        ? 'text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 shrink-0'
+        : 'text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-900 shrink-0';
+    document.getElementById('userHeaderSub').innerText = `${session.name} • ${session.generatedId}`;
+
+    document.getElementById('profileCardLabel').innerText = isOwner ? 'AUTO-DETECTED ROOM OWNER DETAILS' : 'AUTO-DETECTED RENTAL DETAILS';
+    document.getElementById('upName').innerText = session.name;
+    const idEl = document.getElementById('upGeneratedId');
+    idEl.innerText = 'ID: ' + session.generatedId;
+    idEl.dataset.raw = session.generatedId;
+
+    document.getElementById('upMobile').innerText = session.mobile || 'Not Provided';
+    document.getElementById('upEmail').innerText = session.email || 'Not Provided';
+    document.getElementById('upLocation').innerText = [session.city, session.state, session.pincode].filter(Boolean).join(', ') || 'Location Not Set';
+
+    const hasRooms = session.linkedRooms && session.linkedRooms.length > 0;
+    const linkBadge = document.getElementById('upLinkStatusBadge');
+    if (hasRooms) {
+        linkBadge.innerText = isOwner ? `${session.linkedRooms.length} Room(s) Linked` : 'Room Details Linked';
+        linkBadge.className = 'text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+    } else {
+        linkBadge.innerText = 'Only ID Linked';
+        linkBadge.className = 'text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30';
+    }
+
+    renderLinkedPropertySection();
+    populateComplaintAutoFill();
+    subscribeUserComplaints();
+}
+
+function renderLinkedPropertySection() {
+    const cont = document.getElementById('linkedPropertyContainer');
+    const rooms = userSession.linkedRooms || [];
+    const isOwner = userSession.role === 'owner';
+
+    if (rooms.length === 0) {
+        cont.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+                <span class="font-bold"><i class="fas fa-id-clip text-blue-600 mr-1.5"></i>Only ${isOwner ? 'Owner ID' : 'Rental ID'} (<span class="font-mono font-black">${userSession.generatedId}</span>) active hai — koi extra room linked nahi hai.</span>
+            </div>`;
+        return;
+    }
+
+    if (!isOwner) {
+        const r = rooms[0];
+        cont.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-black text-blue-600 uppercase tracking-wider mb-0.5"><i class="fas fa-door-open mr-1"></i>Linked Room &amp; Property Details</p>
+                    <p class="font-black text-slate-800 text-sm">${r.houseName} — Room ${r.roomNumber} <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-1">${r.configSize}</span></p>
+                    <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-map-pin text-red-500 mr-1"></i>${r.address}${r.pincode ? ' - ' + r.pincode : ''}</p>
+                </div>
+                <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs shrink-0">
+                    <p class="text-[9px] font-black text-slate-400 uppercase">Room Owner</p>
+                    <p class="font-bold text-slate-800">${r.ownerName}</p>
+                    ${r.ownerMobile ? `<p class="text-[11px] text-blue-600 font-bold">${r.ownerMobile}</p>` : ''}
+                </div>
+            </div>`;
+    } else {
+        const houseNames = [...new Set(rooms.map(x => x.houseName))];
+        cont.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <p class="text-[10px] font-black text-indigo-600 uppercase tracking-wider mb-0.5"><i class="fas fa-building mr-1"></i>Linked Owner Properties</p>
+                    <p class="font-bold text-slate-800">${houseNames.join(', ')} (${rooms.length} Active Room${rooms.length > 1 ? 's' : ''})</p>
+                </div>
+                <span class="bg-indigo-100 text-indigo-800 font-black text-[10px] px-2.5 py-1 rounded-lg">Owner ID Verified</span>
+            </div>`;
+    }
+}
+
+function populateComplaintAutoFill() {
+    const isOwner = userSession.role === 'owner';
+    document.getElementById('afRole').innerText = isOwner ? 'Room Owner' : 'Rental (Tenant)';
+    document.getElementById('afId').innerText = userSession.generatedId;
+    document.getElementById('afNameMob').innerText = `${userSession.name}${userSession.mobile ? ' (' + userSession.mobile + ')' : ''}`;
+
+    const rooms = userSession.linkedRooms || [];
+    const selectWrap = document.getElementById('complaintRoomSelectWrap');
+    const selectEl = document.getElementById('complaintRoomSelect');
+
+    if (rooms.length > 0) {
+        selectWrap.classList.remove('hidden');
+        selectEl.innerHTML = (isOwner ? `<option value="">General Owner Complaint (Only Owner ID)</option>` : '') +
+            rooms.map((r, idx) => `<option value="${idx}">${r.houseName} — Room ${r.roomNumber} (${r.tenantUniqueId || 'Unit'})</option>`).join('');
+        onComplaintRoomChange();
+    } else {
+        selectWrap.classList.add('hidden');
+        document.getElementById('afUnit').innerText = 'Only ID (' + userSession.generatedId + ')';
+    }
+}
+
+window.onComplaintRoomChange = () => {
+    const rooms = userSession.linkedRooms || [];
+    const idx = document.getElementById('complaintRoomSelect').value;
+    if (idx === '' || !rooms[Number(idx)]) {
+        document.getElementById('afUnit').innerText = 'Only ID (' + userSession.generatedId + ')';
+    } else {
+        const r = rooms[Number(idx)];
+        document.getElementById('afUnit').innerText = `${r.houseName} • Room ${r.roomNumber}`;
+    }
+};
+
+window.selectComplaintCategory = (cat, el) => {
+    selectedCategory = cat;
+    document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    const tag = document.getElementById('selectedCategoryTag');
+    if (tag) tag.innerText = cat;
+};
+
+/* ================= SUBMIT COMPLAINT & GENERATE REFERENCE ID ================= */
+window.submitUserComplaint = async () => {
+    if (!userSession) return;
+    const description = document.getElementById('cmpDescription').value.trim();
+
+    if (!selectedCategory) return showAlert('error', 'Required', 'Complaint Category select karein.');
+    if (!description) return showAlert('error', 'Required', 'Complaint ki detail description likhein.');
+
+    const rooms = userSession.linkedRooms || [];
+    const selVal = document.getElementById('complaintRoomSelect')?.value;
+    const linkedRoom = (selVal !== '' && selVal !== undefined && rooms[Number(selVal)]) ? rooms[Number(selVal)] : null;
+
+    const nowObj = getFormattedNow();
+    const rand4 = Math.floor(1000 + Math.random() * 9000);
+    const referenceId = `CMP-${nowObj.stampCode}-${rand4}`;
+
+    showLoader('Generating Reference ID...');
+    try {
+        const payload = {
+            referenceId,
+            userRole: userSession.role,
+            userGeneratedId: userSession.generatedId,
+            userUid: userSession.uid || '',
+            userName: userSession.name,
+            userMobile: userSession.mobile || '',
+            userEmail: userSession.email || '',
+            userCity: userSession.city || '',
+            userState: userSession.state || '',
+            houseId: linkedRoom?.houseId || '',
+            houseName: linkedRoom?.houseName || '',
+            roomId: linkedRoom?.roomId || '',
+            roomNumber: linkedRoom?.roomNumber || '',
+            roomAddress: linkedRoom?.address || '',
+            ownerId: userSession.role === 'owner' ? userSession.uid : (linkedRoom?.ownerId || ''),
+            ownerName: userSession.role === 'owner' ? userSession.name : (linkedRoom?.ownerName || ''),
+            category: selectedCategory,
+            subject: selectedCategory,
+            description,
+            status: 'Open',
+            forwardedTo: '',
+            crmRemark: '',
+            createdAt: nowObj.iso,
+            createdDateStr: nowObj.dateStr,
+            createdTimeStr: nowObj.timeStr,
+            updatedAt: nowObj.iso,
+            updatedDateStr: nowObj.dateStr,
+            updatedTimeStr: nowObj.timeStr,
+            historyLog: [
+                {
+                    status: 'Open',
+                    note: `${selectedCategory} submitted by ` + (userSession.role === 'owner' ? 'Room Owner' : 'Rental'),
+                    byId: userSession.generatedId,
+                    dateStr: nowObj.dateStr,
+                    timeStr: nowObj.timeStr
+                }
+            ]
+        };
+
+        await addDoc(collection(db, "complaints"), payload);
+        document.getElementById('cmpDescription').value = '';
+
+        const waMsg = `Hello Rent Easy Support, meri complaint darj hui hai. Reference ID: ${referenceId} (Category: ${selectedCategory}, ID: ${userSession.generatedId}). Mujhe status jaanna hai.`;
+        document.getElementById('waHelplineBtn').href = `https://wa.me/918866653002?text=${encodeURIComponent(waMsg)}`;
+
+        hideLoader();
+        document.getElementById('modalRefIdText').innerText = referenceId;
+        document.getElementById('modalRefCategory').innerText = `Category: ${selectedCategory}`;
+        document.getElementById('modalRefDateTime').innerText = `${nowObj.dateStr} • ${nowObj.timeStr}`;
+        document.getElementById('refSuccessModal').classList.remove('hidden');
+    } catch (e) {
+        hideLoader();
+        showAlert('error', 'Submit Failed', e.message);
+    }
+};
+
+/* ================= USER COMPLAINTS REALTIME LIST ================= */
+function subscribeUserComplaints() {
+    if (userComplaintsUnsub) userComplaintsUnsub();
+    const q = query(collection(db, "complaints"), where("userGeneratedId", "==", userSession.generatedId));
+    userComplaintsUnsub = onSnapshot(q, (snap) => {
+        const items = [];
+        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+        items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        userComplaintsCache = items;
+        renderUserComplaints();
+    });
+}
+
+window.setUserStatusFilter = (st, btn) => {
+    userStatusFilter = st;
+    document.querySelectorAll('.u-filter-btn').forEach(b => {
+        b.className = 'u-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+    });
+    btn.className = 'u-filter-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-900 text-white';
+    renderUserComplaints();
+};
+
+window.renderUserComplaints = () => {
+    const listEl = document.getElementById('userComplaintsList');
+    const searchRef = (document.getElementById('userTrackRefInput')?.value || '').trim().toUpperCase();
+
+    let filtered = userComplaintsCache.filter(c => {
+        const matchStatus = userStatusFilter === 'All' || (c.status || 'Open').toLowerCase() === userStatusFilter.toLowerCase();
+        const matchRef = !searchRef ||
+            (c.referenceId || '').toUpperCase().includes(searchRef) ||
+            (c.category || '').toUpperCase().includes(searchRef) ||
+            (c.subject || '').toUpperCase().includes(searchRef);
+        return matchStatus && matchRef;
+    });
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            <i class="fas fa-folder-open text-3xl text-slate-300 mb-2"></i>
+            <p class="text-xs font-bold text-slate-400">Koi complaint record nahi mila.</p>
+        </div>`;
+        return;
+    }
+
+    listEl.innerHTML = filtered.map(c => {
+        const unitLabel = c.houseName ? `${c.houseName}${c.roomNumber ? ' • Room ' + c.roomNumber : ''}` : `ID: ${c.userGeneratedId}`;
+        const updatedStamp = (c.updatedAt && c.updatedAt !== c.createdAt && c.updatedDateStr)
+            ? `<span class="text-[10px] text-slate-400 font-semibold ml-2">(Updated: ${c.updatedDateStr} • ${c.updatedTimeStr || ''})</span>`
+            : '';
+        const forwardInfo = (c.status === 'Forward' && c.forwardedTo)
+            ? `<div class="mt-2 bg-purple-50 border border-purple-200 rounded-xl p-2.5 text-xs text-purple-900"><i class="fas fa-share mr-1.5 text-purple-600"></i><strong>Forwarded To:</strong> ${c.forwardedTo}</div>`
+            : '';
+        const remarkInfo = c.crmRemark
+            ? `<div class="mt-2 bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-xs text-blue-900"><i class="fas fa-comment-dots mr-1.5 text-blue-600"></i><strong>Support Update:</strong> ${c.crmRemark}</div>`
+            : '';
+        const mainCat = c.category || c.subject || 'General Issue';
+        const extraSub = (c.subject && c.subject !== mainCat) ? `<p class="text-xs font-bold text-slate-600 mt-0.5">${c.subject}</p>` : '';
+
+        return `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 hover:border-blue-300 transition">
+            <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono font-black text-sm text-blue-700 bg-white px-2.5 py-0.5 rounded-lg border border-blue-200">${c.referenceId}</span>
+                        <button onclick="copyText('${c.referenceId}')" class="text-slate-400 hover:text-blue-600 text-xs" title="Copy Reference ID"><i class="fas fa-copy"></i></button>
+                        ${getStatusBadgeHtml(c.status)}
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-bold mt-1"><i class="far fa-calendar-alt mr-1"></i>${c.createdDateStr || ''} • ${c.createdTimeStr || ''}${updatedStamp}</p>
+                </div>
+                <span class="text-[10px] font-bold bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-lg">${unitLabel}</span>
+            </div>
+            <h4 class="font-black text-slate-800 text-sm mt-1"><i class="fas fa-tag text-blue-500 mr-1.5 text-xs"></i>${mainCat}</h4>
+            ${extraSub}
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${c.description}</p>
+            ${forwardInfo}
+            ${remarkInfo}
+        </div>`;
+    }).join('');
+};
+
+/* ================= LOGOUT & INITIAL AUTO-DETECTION ON PAGE LOAD ================= */
+window.logoutPortal = async () => {
+    if (!confirm('Logout karna chahte hain?')) return;
+    if (activeCallId) await endWebSupportCall('logout', true);
+    if (userComplaintsUnsub) { userComplaintsUnsub(); userComplaintsUnsub = null; }
+    userSession = null;
+    sessionStorage.removeItem('re_complaint_user');
+    try { await signOut(auth); } catch (e) {}
+    document.getElementById('loginGeneratedId').value = '';
+    document.getElementById('loginUserEmail').value = '';
+    document.getElementById('loginUserPassword').value = '';
+    document.getElementById('idFormatHint').classList.add('hidden');
+    document.getElementById('userPortalView').classList.add('hidden');
+    document.getElementById('loginPortalView').classList.remove('hidden');
+};
+
+(async function bootAutoDetect() {
+    const params = new URLSearchParams(window.location.search);
+    const paramRole = (params.get('role') || '').toLowerCase();
+    const paramAutoId = (params.get('autoId') || params.get('id') || '').trim().toUpperCase();
+    const paramUid = (params.get('uid') || '').trim();
+    const paramRoomPath = (params.get('roomPath') || '').trim();
+    const autoCallFlag = params.get('autoCall') === '1';
+
+    if (paramRole || paramAutoId || paramUid) {
+        showLoader('Auto-detecting your ID & details...');
+        try {
+            let detected = null;
+            if (paramRole === 'owner' || paramAutoId.startsWith('RE-OWN-')) {
+                detected = await resolveOwnerByUidOrId(paramUid, paramAutoId);
+            } else if (paramRole === 'rental' || paramRole === 'tenant') {
+                detected = await resolveRentalByUidOrId(paramUid, paramAutoId, paramRoomPath);
+            } else if (paramAutoId) {
+                detected = await resolveRentalByUidOrId(paramUid, paramAutoId, paramRoomPath);
+                if (!detected) detected = await resolveOwnerByUidOrId(paramUid, paramAutoId);
+            }
+            hideLoader();
+            if (detected) {
+                activateUserPortal(detected);
+                if (autoCallFlag) setTimeout(() => initiateSupportWebCall(), 400);
+                return;
+            }
+        } catch (e) {
+            hideLoader();
+            showAlert('error', 'Detection Error', e.message);
+        }
+    }
+
+    if (autoCallFlag) {
+        setTimeout(() => initiateSupportWebCall(), 400);
+    }
+
+    const savedUser = sessionStorage.getItem('re_complaint_user');
+    if (savedUser) {
+        try {
+            activateUserPortal(JSON.parse(savedUser));
+            return;
+        } catch (e) {}
+    }
+
+    onAuthStateChanged(auth, async (fbUser) => {
+        if (!fbUser || userSession) return;
+        showLoader('Detecting logged-in session...');
+        try {
+            let session = await resolveOwnerByUidOrId(fbUser.uid, null);
+            if (!session) session = await resolveRentalByUidOrId(fbUser.uid, null, null);
+            hideLoader();
+            if (session) activateUserPortal(session);
+        } catch (e) {
+            hideLoader();
+        }
+    });
+})();
+</script>
+</body>
+</html>

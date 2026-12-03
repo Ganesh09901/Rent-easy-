@@ -1,0 +1,3002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Easy CRM — Enterprise Support & Mini Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    html, body { min-height: 100vh; }
+    body { background-color: #eef2f6; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    .hidden { display: none !important; }
+    .modal-overlay { background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(4px); z-index: 70; }
+    .modal-content { max-height: 90vh; overflow-y: auto; animation: popIn 0.22s ease-out; }
+    @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .crm-topbar { background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%); }
+    .crm-ticker { background: linear-gradient(90deg, #c2410c 0%, #ea580c 50%, #b45309 100%); }
+    .snap-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .tool-ribbon-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; transition: all 0.18s; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .tool-ribbon-btn:hover { border-color: #ea580c; color: #ea580c; background: #fff7ed; transform: translateY(-1px); }
+    .sidebar-tool-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.15s; border-bottom: 1px solid #f1f5f9; }
+    .sidebar-tool-item:hover { background: #fff7ed; color: #ea580c; }
+    .tag-chip { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; transition: all 0.15s; }
+    .tag-chip:hover { border-color: #ea580c; color: #ea580c; }
+    .tag-chip.active { background: #ea580c; color: #fff; border-color: #ea580c; box-shadow: 0 3px 8px rgba(234, 88, 12, 0.3); }
+    .sub-tab { padding: 7px 14px; font-size: 12px; font-weight: 800; border-radius: 8px 8px 0 0; border: 1px solid transparent; color: #64748b; cursor: pointer; white-space: nowrap; }
+    .sub-tab.active { background: #ffffff; color: #ea580c; border-color: #cbd5e1; border-bottom-color: #ffffff; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseAlert { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); } 50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); } }
+    .mandatory-ring { animation: pulseAlert 2s infinite; }
+
+    @keyframes liveCallGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); } 50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } }
+    .live-call-banner { animation: liveCallGlow 1.8s infinite; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- GLOBAL LOADER -->
+<div id="globalLoader" class="fixed inset-0 modal-overlay hidden flex flex-col justify-center items-center px-4" style="z-index: 99999;">
+    <i class="fas fa-circle-notch fa-spin text-5xl text-orange-400 mb-3"></i>
+    <p id="loaderText" class="text-white font-bold tracking-widest uppercase text-xs">Loading...</p>
+</div>
+
+<!-- CUSTOM ALERT -->
+<div id="customAlert" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99999;">
+    <div id="alertBox" class="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 border-emerald-500">
+        <div id="alertIcon" class="text-5xl mb-3">✅</div>
+        <h3 id="alertTitle" class="text-xl font-black mb-1.5 text-slate-800">Done</h3>
+        <p id="alertMessage" class="text-slate-500 text-sm mb-5 font-medium leading-relaxed">Saved successfully.</p>
+        <button id="closeAlertBtn" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 shadow">Continue</button>
+    </div>
+</div>
+
+<!-- ================= LOGIN SCREEN (BIG CRM AGENT LOGIN + TOP-RIGHT MINI ADMIN BUTTON) ================= -->
+<div id="dualAuthScreen" class="min-h-screen relative flex flex-col justify-center items-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950">
+
+    <!-- TOP-RIGHT SMALL MINI ADMIN POPUP TRIGGER BUTTON -->
+    <button type="button" onclick="openMiniAdminLoginModal()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-40 bg-slate-900/90 hover:bg-amber-500 text-amber-400 hover:text-slate-950 border border-amber-400/50 px-3.5 py-2 rounded-full text-xs font-black shadow-lg backdrop-blur-md transition flex items-center gap-1.5">
+        <i class="fas fa-user-shield"></i>
+        <span>Mini Admin</span>
+    </button>
+
+    <!-- CENTERED BIG CRM AGENT LOGIN CARD -->
+    <div class="w-full max-w-xl">
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 bg-orange-500/15 border border-orange-400/30 px-4 py-1.5 rounded-full text-orange-300 text-xs font-bold mb-3">
+                <i class="fas fa-headset"></i> RENT EASY ENTERPRISE CRM DESK
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">Rent Easy <span class="text-orange-400">CRM</span></h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Customer Operations, Call Dialer Access &amp; Complaint Resolution Portal</p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-7 sm:p-10 shadow-2xl border-4 border-orange-500 relative overflow-hidden">
+            <div class="absolute top-0 right-0 bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow">
+                <i class="fas fa-bolt text-yellow-300 mr-1"></i> Agent Login
+            </div>
+
+            <div class="flex items-center gap-4 mb-6 mt-1">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center text-3xl shadow-lg shrink-0">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900">CRM Agent Login</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-0.5">CRM &amp; Call Dialer par calls receive karne ke liye pehle login karein</p>
+                </div>
+            </div>
+
+            <form onsubmit="handleCrmEmployeeLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-black text-slate-600 uppercase mb-1.5">Agent Email ID *</label>
+                    <div class="relative">
+                        <i class="fas fa-envelope absolute left-4 top-4 text-orange-500 text-base"></i>
+                        <input type="email" id="crmEmpEmail" required placeholder="agent@renteasy.com" class="w-full bg-orange-50/40 border-2 border-slate-200 focus:border-orange-500 pl-12 pr-4 py-4 rounded-2xl outline-none font-bold text-base">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-black text-slate-600 uppercase mb-1.5">Unique Employee ID *</label>
+                    <div class="relative">
+                        <i class="fas fa-id-badge absolute left-4 top-4 text-orange-500 text-base"></i>
+                        <input type="text" id="crmEmpUniqueId" required placeholder="e.g. CRM-849201" class="w-full bg-orange-50/40 border-2 border-slate-200 focus:border-orange-500 pl-12 pr-4 py-4 rounded-2xl outline-none font-mono font-black uppercase text-base tracking-wider">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-black py-4 rounded-2xl shadow-xl text-base sm:text-lg tracking-wide transition flex items-center justify-center mt-2">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login to CRM &amp; Unlock Call Dialer
+                </button>
+            </form>
+
+            <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span><i class="fas fa-phone-alt text-orange-600 mr-1.5"></i>Customer Care: <strong>8866653002</strong></span>
+                <span class="font-bold text-orange-600">Admin Verified Access Only</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= POPUP WINDOW: MINI ADMIN LOGIN MODAL ================= -->
+<div id="miniAdminLoginModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4 z-[80]">
+    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 w-full max-w-md modal-content shadow-2xl border-2 border-amber-400/70">
+        <div class="flex justify-between items-start border-b border-slate-800 pb-4 mb-5">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center text-xl">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-amber-400">Restricted Access</span>
+                    <h3 class="text-xl font-black text-white">Mini Admin Login</h3>
+                </div>
+            </div>
+            <button type="button" onclick="closeModal('miniAdminLoginModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <p class="text-xs text-slate-400 mb-4">Apne existing Admin Email aur Password se login karke CRM Employees ki Unique ID create aur manage karein.</p>
+
+        <form onsubmit="handleMiniAdminLogin(event)" class="space-y-4">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Admin Email ID *</label>
+                <div class="relative">
+                    <i class="fas fa-envelope absolute left-4 top-3.5 text-slate-400"></i>
+                    <input type="email" id="miniAdminEmail" required placeholder="Enter admin email" class="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 pl-11 pr-4 py-3.5 rounded-xl outline-none text-sm font-semibold text-white">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Admin Password *</label>
+                <div class="relative">
+                    <i class="fas fa-key absolute left-4 top-3.5 text-slate-400"></i>
+                    <input type="password" id="miniAdminPassword" required placeholder="••••••••••••" class="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 pl-11 pr-11 py-3.5 rounded-xl outline-none text-sm font-semibold text-white">
+                    <button type="button" onclick="toggleMiniAdminPass()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-white">
+                        <i id="maPassEye" class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 rounded-xl shadow-lg text-sm transition flex items-center justify-center">
+                <i class="fas fa-shield-halved mr-2"></i> Authenticate Mini Admin
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ================= PORTAL A: MINI ADMIN DASHBOARD ================= -->
+<div id="miniAdminApp" class="hidden min-h-screen w-full">
+    <header class="bg-slate-900 text-white px-4 sm:px-6 py-4 sticky top-0 z-30 shadow-md flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+                <h1 class="font-black text-base sm:text-lg leading-tight">Rent Easy — Mini Admin</h1>
+                <p id="miniAdminHeaderEmail" class="text-[11px] text-amber-300 font-mono">admin@renteasy.com</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="loadMiniAdminData()" class="bg-slate-800 hover:bg-slate-700 text-blue-300 px-3 py-2 rounded-xl text-xs font-bold">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh
+            </button>
+            <button onclick="logoutMiniAdmin()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
+                <i class="fas fa-power-off mr-1"></i> Logout
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 pb-20">
+        <!-- Mini Admin KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Total CRM Staff</p>
+                <h3 id="maTotalEmp" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">0</h3>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Active Agents</p>
+                <h3 id="maActiveEmp" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</h3>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Customers Handled</p>
+                <h3 id="maTotalHandled" class="text-2xl sm:text-3xl font-black text-indigo-600 mt-1">0</h3>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Total Tag Entries</p>
+                <h3 id="maTotalTags" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0</h3>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Column: Create Employee + Preset Tag Manager -->
+            <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm h-fit">
+                <h2 class="text-lg font-black text-slate-800 mb-1 flex items-center">
+                    <i class="fas fa-user-plus text-blue-600 mr-2"></i> Create CRM Employee ID
+                </h2>
+                <p class="text-xs text-slate-500 mb-4">Employee details dal kar Unique CRM &amp; Call Dialer Access ID generate karein</p>
+
+                <form onsubmit="createCrmEmployee(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Employee Full Name *</label>
+                        <input type="text" id="newEmpName" required placeholder="e.g. Rahul Sharma" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Email ID (Login ID) *</label>
+                        <input type="email" id="newEmpEmail" required placeholder="rahul@renteasy.com" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mobile Number *</label>
+                        <input type="tel" id="newEmpMobile" required maxlength="10" placeholder="10-digit mobile number" class="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Generated Unique CRM ID *</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="newEmpUniqueId" required class="flex-1 bg-blue-50 border-2 border-blue-200 p-3 rounded-xl text-sm font-mono font-black text-blue-800 uppercase tracking-wider outline-none">
+                            <button type="button" onclick="regenerateEmpCode()" class="bg-slate-800 text-white px-3.5 rounded-xl text-xs font-bold hover:bg-black" title="Regenerate ID">
+                                <i class="fas fa-dice"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
+                        <i class="fas fa-plus-circle mr-1.5"></i> Add Employee &amp; Activate ID
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-100">
+                    <h3 class="text-xs font-black text-slate-700 uppercase mb-2"><i class="fas fa-tags text-indigo-600 mr-1"></i> Manage Ready-Made CRM Tags</h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="newPresetTagInput" placeholder="e.g. Payment Followup Done" class="flex-1 bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-xs font-bold outline-none">
+                        <button type="button" onclick="addGlobalPresetTag()" class="bg-indigo-600 text-white font-bold px-3.5 rounded-xl text-xs hover:bg-indigo-700">Save Tag</button>
+                    </div>
+                    <div id="maPresetTagsList" class="flex flex-wrap gap-1.5 mt-3"></div>
+                </div>
+            </div>
+
+            <!-- Right Column: CRM Employees List + Global Live Tagging Report -->
+            <div class="lg:col-span-7 space-y-5">
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-800">CRM Employees &amp; Work Report</h2>
+                            <p class="text-xs text-slate-500">Kitne customer handle kiye aur kya tagging ki hai — live tracking</p>
+                        </div>
+                        <input type="text" id="maEmpSearch" oninput="renderMiniAdminEmployees()" placeholder="Search employee..." class="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold outline-none w-full sm:w-48">
+                    </div>
+                    <div id="maEmployeesList" class="space-y-3"></div>
+                </div>
+
+                <!-- GLOBAL ALL-EMPLOYEES TAGGING FEED -->
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-black text-slate-800"><i class="fas fa-stream text-orange-600 mr-1.5"></i>Live Tagging &amp; Customer Handling Feed</h2>
+                            <p class="text-xs text-slate-500">Sabhi employees ki recent customer tagging entries</p>
+                        </div>
+                        <select id="maGlobalTagEmpFilter" onchange="renderMiniAdminGlobalFeed()" class="bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold outline-none">
+                            <option value="ALL">All Employees</option>
+                        </select>
+                    </div>
+                    <div id="maGlobalTagFeedList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- EMPLOYEE WORK & TAGGING DETAIL MODAL (FOR MINI ADMIN) -->
+<div id="empWorkLogModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[85]">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-2xl modal-content shadow-2xl border-t-4 border-indigo-600">
+        <div class="flex justify-between items-start border-b pb-3 mb-4">
+            <div>
+                <h3 id="ewlTitle" class="text-xl font-black text-slate-800">Employee Activity Log</h3>
+                <p id="ewlSub" class="text-xs text-slate-500 font-semibold mt-0.5">—</p>
+            </div>
+            <button onclick="closeModal('empWorkLogModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="ewlBody" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
+    </div>
+</div>
+
+<!-- ================= PORTAL B: ENTERPRISE CRM DESKTOP & MOBILE WORKSPACE ================= -->
+<div id="crmEmployeeApp" class="hidden min-h-screen w-full pb-12">
+
+    <!-- 1. TOP ENTERPRISE CRM BAR -->
+    <header class="crm-topbar text-white px-3 sm:px-5 py-2.5 sticky top-0 z-40 shadow-md flex flex-wrap justify-between items-center gap-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center font-black text-sm shadow">
+                <i class="fas fa-headset"></i>
+            </div>
+            <span class="font-black text-sm sm:text-base tracking-tight">Rent Easy <span class="text-orange-400">CRM</span></span>
+            <span class="hidden md:inline-flex items-center bg-slate-800 border border-slate-700 text-[11px] font-bold px-2.5 py-1 rounded text-slate-300">
+                <i class="fas fa-desktop mr-1.5 text-orange-400"></i> Operations Desk
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+            <!-- OPEN SEPARATE CALL DIALER BUTTON (ONLY UNLOCKED AFTER CRM LOGIN) -->
+            <button type="button" onclick="launchAgentCallDialer()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-black shadow flex items-center gap-1.5 transition border border-emerald-400/50">
+                <i class="fas fa-phone-volume"></i>
+                <span>Open Call Dialer</span>
+                <span id="crmDialerStatusDot" class="w-2 h-2 rounded-full bg-amber-300" title="Dialer Status"></span>
+            </button>
+
+            <div class="hidden sm:flex bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold text-amber-300 items-center gap-1.5">
+                <i class="far fa-clock text-orange-400"></i>
+                <span id="topLiveClock">--</span>
+            </div>
+
+            <div class="bg-orange-600/20 border border-orange-500/40 px-2.5 py-1 rounded-lg text-[11px] font-bold text-orange-200 flex items-center gap-1.5">
+                <i class="fas fa-user-circle text-orange-400"></i>
+                <span id="crmHeaderEmpName">Agent</span>
+                <span id="crmHeaderEmpId" class="bg-orange-600 text-white font-mono text-[10px] px-1.5 py-0.5 rounded">CRM-XXXX</span>
+            </div>
+
+            <div class="hidden md:flex bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-[11px] font-black text-emerald-300 items-center gap-1">
+                Handled: <span id="crmHeaderHandledCount">0</span>
+            </div>
+
+            <button onclick="handleCrmLogout()" class="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="Logout CRM & Dialer">
+                <i class="fas fa-power-off"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- LIVE INCOMING / CONNECTED CALL CUSTOMER FACE BAR (AUTO-APPEARS ON CALL) -->
+    <div id="liveIncomingCallBanner" class="hidden bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 text-white border-b-2 border-emerald-400 px-3 sm:px-5 py-3 shadow-lg live-call-banner">
+        <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 flex items-center justify-center text-xl shrink-0">
+                    <i class="fas fa-phone-volume animate-bounce"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="liveCallStateBadge" class="bg-emerald-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">LIVE CALL</span>
+                        <span id="liveCallCallerName" class="font-black text-sm sm:text-base text-white truncate">Customer Name</span>
+                        <span id="liveCallCallerRole" class="bg-white/15 border border-white/25 text-emerald-200 text-[10px] font-black px-2 py-0.5 rounded uppercase">RENTAL</span>
+                        <span id="liveCallCallerId" class="font-mono text-xs font-bold text-amber-300">ID: --</span>
+                    </div>
+                    <p id="liveCallCallerMeta" class="text-xs text-emerald-100/90 truncate mt-0.5">
+                        📱 -- • 🏠 --
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openLiveCallCustomerAccount()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs shadow-lg transition flex items-center gap-1.5">
+                    <i class="fas fa-id-card-clip"></i> 1-Click: Open Account Details
+                </button>
+                <button type="button" onclick="launchAgentCallDialer()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold px-3 py-2.5 rounded-xl text-xs transition">
+                    <i class="fas fa-headset mr-1"></i> Dialer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. IMPORTANT UPDATES STRIP -->
+    <div class="crm-ticker text-white px-3 sm:px-5 py-1.5 text-[11px] sm:text-xs font-semibold flex items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="bg-black/30 text-yellow-200 text-[10px] font-black uppercase px-2 py-0.5 rounded shrink-0">IMPORTANT UPDATES</span>
+            <p class="truncate">Customer profile ya complaint open karne ke baad saved/manual Call Tagging aaj ki Date &amp; Time ke saath save karna mandatory hai. Care Helpline: 8866653002</p>
+        </div>
+        <button onclick="syncAllCrmDatabases(true)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded text-[10px] font-black shrink-0">
+            <i class="fas fa-sync-alt mr-1"></i>Sync
+        </button>
+    </div>
+
+    <!-- 3. UNIVERSAL SEARCH STRIP -->
+    <div class="bg-white border-b border-slate-300 px-3 sm:px-5 py-2.5 shadow-sm">
+        <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row items-stretch md:items-center gap-2">
+            <div class="flex items-center gap-2 flex-1">
+                <span class="hidden lg:inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 shrink-0">
+                    <i class="fas fa-history text-orange-600"></i> Lookup
+                </span>
+                <select id="crmSearchFilterType" class="bg-slate-50 border border-slate-300 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-700 outline-none shrink-0">
+                    <option value="all">Universal ID / Mobile</option>
+                    <option value="mobile">Mobile No</option>
+                    <option value="complaint">Complaint ID</option>
+                    <option value="email">Email ID</option>
+                    <option value="unique">Unique ID</option>
+                </select>
+                <div class="relative flex-1">
+                    <input type="text" id="crmUniversalQuery" onkeydown="if(event.key==='Enter') searchCrmRecord()" placeholder="Enter Mobile No, Complaint ID (CMP-...), Email ID, or Unique ID..." class="w-full bg-white border-2 border-slate-300 focus:border-orange-500 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold outline-none">
+                </div>
+                <button onclick="searchCrmRecord()" class="bg-orange-600 hover:bg-orange-700 text-white font-black px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm shadow flex items-center gap-1.5 shrink-0">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+
+            <div id="topCustomerQuickControls" class="hidden flex items-center gap-2 justify-end">
+                <button onclick="openCrmModal('modalFullProfile')" class="bg-orange-500 hover:bg-orange-600 text-white font-black px-3 py-2 rounded-lg text-xs shadow flex items-center gap-1">
+                    <i class="fas fa-user-edit"></i> + Full Profile
+                </button>
+                <button onclick="attemptCloseCustomerWorkspace()" class="bg-slate-800 hover:bg-black text-white font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1">
+                    <i class="fas fa-times"></i> Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- MULTI-MATCH SELECTOR BAR -->
+        <div id="crmMultiMatchBar" class="hidden max-w-[1440px] mx-auto mt-2.5 bg-orange-50 border border-orange-300 rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-black text-orange-900 uppercase"><i class="fas fa-users mr-1"></i> Multiple Matching Records Found — Select Profile to Open:</span>
+                <button type="button" onclick="document.getElementById('crmMultiMatchBar').classList.add('hidden')" class="text-xs text-slate-500 hover:text-red-600 font-bold">Hide</button>
+            </div>
+            <div id="crmMultiMatchList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+        </div>
+    </div>
+
+    <!-- ================= VIEW 1: IDLE QUEUE (BEFORE SEARCHING A CUSTOMER) ================= -->
+    <div id="crmIdleQueueView" class="max-w-[1440px] mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left/Main: Recent Complaints Queue -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+            <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-black text-slate-800"><i class="fas fa-ticket-alt text-orange-600 mr-1.5"></i> Recent Customer Complaints Queue</h2>
+                    <p class="text-[11px] text-slate-500">Click any complaint row to open Full Customer Profile &amp; Mandatory Tagging</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="idleComplaintStatusFilter" onchange="loadCrmRecentComplaints()" class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-xs font-bold">
+                        <option value="ALL">All Status</option>
+                        <option value="Open">Open</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Forward">Forward</option>
+                        <option value="Resolve">Resolve</option>
+                        <option value="Close">Close</option>
+                    </select>
+                    <span id="idleComplaintCountBadge" class="bg-orange-100 text-orange-800 font-black text-xs px-2.5 py-1 rounded-full">0 Tickets</span>
+                </div>
+            </div>
+            <div id="crmRecentComplaintsList" class="p-3 sm:p-4 space-y-2.5 max-h-[540px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Right: Complete Room Search & Availability Directory -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden h-fit">
+            <div class="bg-slate-50 border-b border-slate-200 px-4 py-3">
+                <h2 class="text-sm sm:text-base font-black text-slate-800"><i class="fas fa-building text-emerald-600 mr-1.5"></i> Complete Rooms Directory &amp; Check</h2>
+                <p class="text-[11px] text-slate-500">Check room availability, rent, meter rate &amp; owner details</p>
+            </div>
+            <div class="p-3 sm:p-4 space-y-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" id="idleRoomCityPin" oninput="renderIdleVacantRooms()" placeholder="City / Pincode" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold outline-none">
+                    <select id="idleRoomOccFilter" onchange="renderIdleVacantRooms()" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold outline-none">
+                        <option value="Vacant">Vacant Only</option>
+                        <option value="ALL">All Rooms</option>
+                        <option value="Occupied">Occupied</option>
+                    </select>
+                    <input type="number" id="idleRoomMaxRent" oninput="renderIdleVacantRooms()" placeholder="Max Rent ₹" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold outline-none">
+                </div>
+                <div id="idleVacantRoomsList" class="space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= VIEW 2: ACTIVE CUSTOMER CRM WORKSPACE (360° VIEW) ================= -->
+    <div id="crmCustomerWorkspace" class="hidden max-w-[1440px] mx-auto p-3 sm:p-4 space-y-3.5">
+
+        <!-- A. CUSTOMER IDENTITY & SNAPSHOT CARDS -->
+        <div class="bg-white border border-slate-300 rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="w-8 h-8 rounded-lg bg-slate-800 text-orange-400 flex items-center justify-center font-black text-xs">
+                        <i class="fas fa-user"></i>
+                    </span>
+                    <h2 id="cpDisplayName" class="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-tight">CUSTOMER NAME</h2>
+                    <span id="cpRoleBadge" class="bg-emerald-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase">RENTAL</span>
+                    <span id="cpUniqueIdBadge" class="bg-slate-100 border border-slate-300 text-slate-700 font-mono text-[11px] font-bold px-2.5 py-0.5 rounded">ID: —</span>
+                    <span id="cpLocationBadge" class="text-[11px] font-bold text-slate-500 uppercase"><i class="fas fa-map-marker-alt text-red-500 mr-1"></i>—</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="topTagStatusPill" class="mandatory-ring bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">
+                        <i class="fas fa-exclamation-circle mr-1"></i> Tag Mandatory
+                    </span>
+                </div>
+            </div>
+
+            <!-- 4 Horizontal Snapshot Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="snap-card border-l-4 border-l-orange-500">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Current Plan / Rent Summary</p>
+                    <p id="snapCard1Main" class="text-sm font-black text-slate-800 mt-0.5 truncate">—</p>
+                    <p id="snapCard1Sub" class="text-xs text-slate-600 mt-0.5 truncate">—</p>
+                    <button type="button" onclick="openPrimaryRoleActionModal()" class="text-[11px] font-bold text-orange-600 hover:underline mt-1.5 inline-block">More Detail →</button>
+                </div>
+
+                <div class="snap-card border-l-4 border-l-emerald-500">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Account &amp; Validity Status</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs font-bold text-slate-600">Status:</span>
+                        <span id="snapCard2Status" class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">ACTIVE</span>
+                    </div>
+                    <p id="snapCard2Date" class="text-xs font-bold text-slate-700 mt-1">Valid / Since: —</p>
+                </div>
+
+                <div class="snap-card border-l-4 border-l-blue-600">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Wallet &amp; Search Preference</p>
+                    <p id="snapCard3Main" class="text-base font-black text-blue-700 mt-0.5">₹0</p>
+                    <p id="snapCard3Sub" class="text-[11px] text-slate-500 mt-0.5 truncate">—</p>
+                </div>
+
+                <div class="snap-card border-l-4 border-l-indigo-600">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Registered Mobile &amp; Email</p>
+                    <div class="flex items-center justify-between gap-1 mt-0.5">
+                        <p id="snapCard4Mobile" class="text-sm font-black text-slate-900">📱 —</p>
+                        <button type="button" onclick="openQuickWhatsAppCustomer()" class="bg-emerald-100 text-emerald-700 hover:bg-emerald-200 text-[10px] font-black px-2 py-0.5 rounded">
+                            <i class="fab fa-whatsapp mr-0.5"></i> WhatsApp
+                        </button>
+                    </div>
+                    <p id="snapCard4Email" class="text-[11px] text-slate-500 truncate mt-1">✉️ —</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- B. HORIZONTAL ACTION TOOLBAR RIBBON -->
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-hide py-0.5">
+            <button type="button" onclick="toggleMobileActionsDrawer()" class="lg:hidden tool-ribbon-btn bg-slate-900 text-white border-slate-900">
+                <i class="fas fa-bars text-orange-400"></i> Actions &amp; Tools
+            </button>
+            <button type="button" onclick="openCrmModal('modalFullProfile')" class="tool-ribbon-btn">
+                <i class="fas fa-user-edit text-blue-600"></i> Edit Full Profile
+            </button>
+            <button id="ribbonOwnerSubBtn" type="button" onclick="openCrmModal('modalOwnerSubscription')" class="tool-ribbon-btn">
+                <i class="fas fa-crown text-amber-500"></i> Subscription Tool
+            </button>
+            <button type="button" onclick="openCrmModal('modalLinkUnlinkRoom')" class="tool-ribbon-btn">
+                <i class="fas fa-link text-indigo-600"></i> Link / Unlink Room
+            </button>
+            <button type="button" onclick="openCrmModal('modalSuggestRoom')" class="tool-ribbon-btn">
+                <i class="fas fa-search-location text-emerald-600"></i> Search &amp; Suggest Room
+            </button>
+            <button type="button" onclick="openCrmModal('modalRaiseComplaint')" class="tool-ribbon-btn">
+                <i class="fas fa-plus-circle text-rose-600"></i> Raise Complaint
+            </button>
+            <button type="button" onclick="scrollToTagBox()" class="tool-ribbon-btn border-orange-400 bg-orange-50 text-orange-800">
+                <i class="fas fa-tag text-orange-600"></i> Call Tagging
+            </button>
+        </div>
+
+        <!-- C. MAIN WORKSPACE SPLIT: LEFT ACTIONS SIDEBAR + RIGHT COMPLAINT & TAGGING PANEL -->
+        <div class="flex flex-col lg:flex-row gap-4 items-start">
+
+            <!-- LEFT SIDEBAR: ACTIONS & TOOLS -->
+            <aside id="leftActionsSidebar" class="hidden lg:block w-full lg:w-64 bg-white border border-slate-300 rounded-2xl shadow-sm overflow-hidden shrink-0">
+                <div class="bg-slate-100 border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between">
+                    <span class="text-xs font-black text-slate-700 uppercase"><i class="fas fa-wrench text-orange-600 mr-1.5"></i> Actions &amp; Tools</span>
+                    <button type="button" onclick="toggleMobileActionsDrawer()" class="lg:hidden text-xs text-slate-500"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="p-2.5 border-b border-slate-100">
+                    <input type="text" id="sidebarToolFilter" oninput="filterSidebarTools(this.value)" placeholder="Search actions..." class="w-full bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg text-xs outline-none">
+                </div>
+                <div id="sidebarToolsList" class="p-1.5 space-y-0.5">
+                    <div onclick="launchAgentCallDialer()" class="sidebar-tool-item text-emerald-700"><span><i class="fas fa-phone-volume text-emerald-600 w-4 mr-1.5"></i> Open Agent Call Dialer</span><i class="fas fa-external-link-alt text-[10px]"></i></div>
+                    <div onclick="openCrmModal('modalFullProfile')" class="sidebar-tool-item"><span><i class="fas fa-user-pen text-blue-600 w-4 mr-1.5"></i> Update Profile &amp; Address</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="openCrmModal('modalOwnerSubscription')" class="sidebar-tool-item"><span><i class="fas fa-crown text-amber-500 w-4 mr-1.5"></i> Activate Owner Plan</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="openCrmModal('modalLinkUnlinkRoom')" class="sidebar-tool-item"><span><i class="fas fa-link text-indigo-600 w-4 mr-1.5"></i> Link / Unlink Room</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="openCrmModal('modalSuggestRoom')" class="sidebar-tool-item"><span><i class="fas fa-door-open text-emerald-600 w-4 mr-1.5"></i> Search &amp; Suggest Room</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="openCrmModal('modalRaiseComplaint')" class="sidebar-tool-item"><span><i class="fas fa-ticket-alt text-rose-600 w-4 mr-1.5"></i> Raise New Complaint</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="switchMainPanelTab('TagLogs')" class="sidebar-tool-item"><span><i class="fas fa-tags text-orange-600 w-4 mr-1.5"></i> Customer Tag History</span><i class="fas fa-chevron-right text-[10px] text-slate-400"></i></div>
+                    <div onclick="attemptCloseCustomerWorkspace()" class="sidebar-tool-item text-red-600"><span><i class="fas fa-sign-out-alt w-4 mr-1.5"></i> Close Customer Session</span><i class="fas fa-chevron-right text-[10px]"></i></div>
+                </div>
+            </aside>
+
+            <!-- RIGHT MAIN WORKSPACE: MANDATORY CALL TAGGING + COMPLAINT HISTORY TABLE -->
+            <div class="flex-1 w-full space-y-4 min-w-0">
+
+                <!-- 1. MANDATORY CALL & WORK TAGGING PANEL -->
+                <div id="mandatoryTaggingBox" class="bg-white border-2 border-orange-500 rounded-2xl p-4 shadow-md space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span id="tagStepBadge" class="bg-red-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Mandatory Tagging</span>
+                            <h3 class="text-sm sm:text-base font-black text-slate-800">Call &amp; Work Tagging Entry</h3>
+                        </div>
+                        <div class="bg-slate-900 text-amber-300 px-3 py-1 rounded-lg text-xs font-mono font-bold">
+                            <i class="far fa-calendar-check text-orange-400 mr-1.5"></i><span id="liveTagTimestamp">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Saved Tag Chips -->
+                    <div>
+                        <p class="text-[10px] font-black text-slate-500 uppercase mb-1.5">Select Ready-Made Saved Tag (1-Click) or Enter Manual Tag Below:</p>
+                        <div id="crmSavedTagsContainer" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Manual Tag + Note + Save Button Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                        <div class="md:col-span-4">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Manual Tagging (Optional)</label>
+                            <input type="text" id="crmManualTagInput" placeholder="Custom tag likhein..." class="w-full bg-slate-50 border border-slate-300 focus:border-orange-500 p-2.5 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                        <div class="md:col-span-5">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Work / Call Remark Note</label>
+                            <input type="text" id="crmTagNoteInput" placeholder="Customer se kya baat hui ya kya update kiya..." class="w-full bg-slate-50 border border-slate-300 focus:border-orange-500 p-2.5 rounded-xl text-xs font-medium outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <button type="button" onclick="saveMandatoryCrmTag()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+                                <i class="fas fa-check-circle mr-1.5"></i> Save Tag Entry
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. COMPLAINT HISTORY, TAG HISTORY & LINKED ROOMS PANEL -->
+                <div class="bg-white border border-slate-300 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="bg-slate-100 border-b border-slate-300 px-3 pt-2 flex items-center justify-between flex-wrap gap-2">
+                        <div class="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+                            <button type="button" class="sub-tab active" data-mtab="Complaints" onclick="switchMainPanelTab('Complaints')">
+                                <i class="fas fa-headset mr-1"></i> Complaint History
+                            </button>
+                            <button type="button" class="sub-tab" data-mtab="TagLogs" onclick="switchMainPanelTab('TagLogs')">
+                                <i class="fas fa-tags mr-1"></i> Tagging History
+                            </button>
+                            <button type="button" class="sub-tab" data-mtab="LinkedRooms" onclick="switchMainPanelTab('LinkedRooms')">
+                                <i class="fas fa-door-open mr-1"></i> Linked Rooms &amp; Properties
+                            </button>
+                        </div>
+                        <button type="button" onclick="openCrmModal('modalRaiseComplaint')" class="mb-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black px-3 py-1.5 rounded-lg shadow-sm">
+                            + Raise Ticket
+                        </button>
+                    </div>
+
+                    <!-- TAB A: COMPLAINT HISTORY -->
+                    <div id="mainPanelComplaints" class="p-3 sm:p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                                <span class="text-xs font-black text-slate-600 shrink-0">Ticket No:</span>
+                                <input type="text" id="filterCustomerTicketInput" oninput="renderCustomerComplaints()" placeholder="Filter by Ref ID or Category..." class="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold outline-none flex-1">
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-500">Customer Care: <strong>8866653002</strong></span>
+                        </div>
+
+                        <div id="customerComplaintsList" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- TAB B: TAGGING HISTORY -->
+                    <div id="mainPanelTagLogs" class="hidden p-3 sm:p-4 space-y-2.5">
+                        <div id="customerTagHistoryList" class="space-y-2"></div>
+                    </div>
+
+                    <!-- TAB C: LINKED ROOMS & OWNER PROPERTIES -->
+                    <div id="mainPanelLinkedRooms" class="hidden p-3 sm:p-4 space-y-3">
+                        <div id="workspaceLinkedRoomsSummary" class="space-y-2.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= CENTERED ACTION MODALS ================= -->
+
+<!-- MODAL 1: EDIT FULL PROFILE, ADDRESS & ROOM SEARCH PREFERENCES -->
+<div id="modalFullProfile" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-2xl modal-content shadow-2xl border-t-4 border-blue-600">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+            <h3 class="text-lg font-black text-slate-800"><i class="fas fa-user-edit text-blue-600 mr-2"></i>Full Profile, Address &amp; Room Preferences</h3>
+            <button type="button" onclick="closeModal('modalFullProfile')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Full Name *</label>
+                <input type="text" id="editCustName" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mobile Number *</label>
+                <input type="tel" id="editCustMobile" maxlength="10" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Alternate Mobile</label>
+                <input type="tel" id="editCustAltMobile" maxlength="10" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Email ID</label>
+                <input type="email" id="editCustEmail" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Pincode</label>
+                <input type="number" id="editCustPincode" maxlength="6" oninput="autoFillCrmPincode(this.value)" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Area / Locality</label>
+                <input type="text" id="editCustArea" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">City</label>
+                <input type="text" id="editCustCity" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">State</label>
+                <input type="text" id="editCustState" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Complete Address Line</label>
+                <input type="text" id="editCustAddress" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-blue-600 uppercase mb-1">Room Search Preference (Area / Type)</label>
+                <input type="text" id="editCustPrefLocation" placeholder="e.g. Udhana, 1 BHK" class="w-full bg-blue-50/50 border border-blue-200 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-blue-600 uppercase mb-1">Preferred Budget Range (₹)</label>
+                <input type="text" id="editCustPrefBudget" placeholder="e.g. 4000 - 6000" class="w-full bg-blue-50/50 border border-blue-200 p-2.5 rounded-xl text-sm font-bold">
+            </div>
+        </div>
+        <button type="button" onclick="saveCrmCustomerProfileUpdates()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow text-sm">
+            <i class="fas fa-save mr-1.5"></i> Save &amp; Update Customer Details
+        </button>
+    </div>
+</div>
+
+<!-- MODAL 2: SUBSCRIPTION TOOL (MANDATORY WALLET BALANCE CHECK + CUSTOM MONTHS) -->
+<div id="modalOwnerSubscription" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-lg modal-content shadow-2xl border-t-4 border-orange-500">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+            <h3 class="text-base sm:text-lg font-black text-slate-800">Subscription Tool — Activate / Renew Plan</h3>
+            <button type="button" onclick="closeModal('modalOwnerSubscription')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div id="subNotOwnerNotice" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 text-xs text-amber-900 font-semibold space-y-1">
+            <p class="font-black"><i class="fas fa-info-circle mr-1"></i> Subscription Tool Notice</p>
+            <p>Yeh customer abhi <strong>Rental (Tenant)</strong> role mein hai. Subscription plan sirf <strong>Room Owner</strong> ke liye activate hota hai.</p>
+        </div>
+
+        <div id="subOwnerBody" class="space-y-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
+                <div class="flex justify-between"><span class="text-slate-500 font-bold">Room Owner ID:</span><span id="subModalOwnerId" class="font-mono font-black text-slate-800">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500 font-bold">Current Plan:</span><span id="subModalCurrPlan" class="font-black text-blue-700">FREE</span></div>
+                <div class="flex justify-between"><span class="text-slate-500 font-bold">Purchased / Expiry:</span><span id="subModalDates" class="font-bold text-slate-700">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500 font-bold">Available Wallet Balance:</span><span id="subModalWalletBal" class="font-black text-emerald-600 text-sm">₹0</span></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <div onclick="selectCrmOwnerPlan(99, 1, '1 Month Pro Plan', this)" class="crm-owner-plan border-2 border-orange-500 bg-orange-50 p-3 rounded-xl cursor-pointer text-center">
+                    <p class="font-black text-slate-800 text-xs">1 Month</p>
+                    <p class="text-lg font-black text-orange-600 mt-0.5">₹99</p>
+                </div>
+                <div onclick="selectCrmOwnerPlan(600, 3, 'Quarterly Pro Plan', this)" class="crm-owner-plan border-2 border-slate-200 bg-slate-50 p-3 rounded-xl cursor-pointer text-center">
+                    <p class="font-black text-slate-800 text-xs">Quarter</p>
+                    <p class="text-lg font-black text-orange-600 mt-0.5">₹600</p>
+                </div>
+                <div onclick="selectCrmOwnerPlan(1100, 12, 'Yearly Pro Plan', this)" class="crm-owner-plan border-2 border-slate-200 bg-slate-50 p-3 rounded-xl cursor-pointer text-center">
+                    <p class="font-black text-slate-800 text-xs">1 Year</p>
+                    <p class="text-lg font-black text-orange-600 mt-0.5">₹1100</p>
+                </div>
+            </div>
+
+            <!-- Custom Duration Row -->
+            <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex items-center gap-3">
+                    <span class="text-[11px] font-black text-slate-500 uppercase">Custom:</span>
+                    <button type="button" onclick="updateCrmCustomMonths(-1)" class="bg-white border border-slate-300 w-7 h-7 rounded-lg font-black text-sm">-</button>
+                    <span id="crmCustomMonthCount" class="font-black text-sm text-slate-800">1</span>
+                    <span class="text-xs font-bold text-slate-500">Mo</span>
+                    <button type="button" onclick="updateCrmCustomMonths(1)" class="bg-white border border-slate-300 w-7 h-7 rounded-lg font-black text-sm">+</button>
+                </div>
+                <span id="crmCustomMonthTotal" class="text-base font-black text-orange-600">₹99</span>
+            </div>
+
+            <div id="subBalanceWarningBox" class="hidden bg-red-50 border border-red-300 text-red-800 p-3 rounded-xl text-xs font-bold"></div>
+
+            <button type="button" onclick="activateOwnerSubscriptionFromCrm()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-3.5 rounded-xl shadow text-sm flex items-center justify-center">
+                <i class="fas fa-crown text-yellow-300 mr-2"></i> Deduct Wallet &amp; Activate Subscription
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: RENTAL ROOM LINK & UNLINK -->
+<div id="modalLinkUnlinkRoom" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-xl modal-content shadow-2xl border-t-4 border-indigo-600 space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+            <h3 class="text-lg font-black text-slate-800"><i class="fas fa-link text-indigo-600 mr-2"></i>Rental Room Link &amp; Unlink</h3>
+            <button type="button" onclick="closeModal('modalLinkUnlinkRoom')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div>
+            <p class="text-xs font-black text-slate-600 uppercase mb-2">Currently Linked Rooms</p>
+            <div id="customerLinkedRoomsList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-indigo-50/70 border border-indigo-200 p-4 rounded-xl space-y-3">
+            <p class="text-xs font-black text-indigo-900 uppercase">Link New Vacant Room</p>
+            <select id="crmLinkRoomSelect" class="w-full bg-white border border-indigo-200 p-3 rounded-xl text-xs font-bold text-slate-700 outline-none">
+                <option value="">Select Vacant Room...</option>
+            </select>
+            <input type="number" id="crmLinkDepositInput" placeholder="Deposit Amount ₹ (Optional)" class="w-full bg-white border border-indigo-200 p-3 rounded-xl text-xs font-bold outline-none">
+            <button type="button" onclick="linkRoomToCustomerFromCrm()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 rounded-xl text-xs shadow">
+                <i class="fas fa-link mr-1.5"></i> Confirm &amp; Link Room
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: SEARCH & SUGGEST ROOMS (COMPLETE CHECK) -->
+<div id="modalSuggestRoom" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-2xl modal-content shadow-2xl border-t-4 border-emerald-600 space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+            <h3 class="text-lg font-black text-slate-800"><i class="fas fa-search-location text-emerald-600 mr-2"></i>Complete Room Search &amp; Suggest</h3>
+            <button type="button" onclick="closeModal('modalSuggestRoom')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="text" id="sugSearchLoc" oninput="renderCrmRoomSuggestions()" placeholder="City / Area / Pincode" class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+            <select id="sugSearchOcc" onchange="renderCrmRoomSuggestions()" class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+                <option value="Vacant">Vacant Rooms</option>
+                <option value="ALL">All Rooms</option>
+                <option value="Occupied">Occupied</option>
+            </select>
+            <select id="sugSearchType" onchange="renderCrmRoomSuggestions()" class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+                <option value="">All Property Types</option>
+                <option value="Residential">Residential</option>
+                <option value="Commercial">Commercial</option>
+            </select>
+            <input type="number" id="sugSearchMaxRent" oninput="renderCrmRoomSuggestions()" placeholder="Max Rent ₹" class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+        </div>
+
+        <div id="crmRoomSuggestionsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+    </div>
+</div>
+
+<!-- MODAL 5: RAISE NEW COMPLAINT -->
+<div id="modalRaiseComplaint" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-3 z-[75]">
+    <div class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-md modal-content shadow-2xl border-t-4 border-rose-600 space-y-3">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+            <h3 class="text-lg font-black text-rose-600"><i class="fas fa-ticket-alt mr-2"></i>Raise Customer Complaint</h3>
+            <button type="button" onclick="closeModal('modalRaiseComplaint')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-red-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+            <p><strong>Customer:</strong> <span id="rcAutoName">—</span> (<span id="rcAutoRole">—</span>)</p>
+            <p><strong>Mobile:</strong> <span id="rcAutoMobile">—</span> • <strong>Email:</strong> <span id="rcAutoEmail">—</span></p>
+            <p id="rcAutoRoomLine" class="text-indigo-700 font-bold hidden"></p>
+            <p><strong>Customer Care:</strong> 8866653002</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Complaint Category *</label>
+                <select id="rcCategory" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+                    <option value="Room / Maintenance Issue">Room / Maintenance Issue</option>
+                    <option value="Electricity / Meter Bill Issue">Electricity / Meter Bill Issue</option>
+                    <option value="Rent / Deposit Payment Issue">Rent / Deposit Payment Issue</option>
+                    <option value="Room Link / Unlink Request">Room Link / Unlink Request</option>
+                    <option value="Subscription / Wallet Issue">Subscription / Wallet Issue</option>
+                    <option value="Profile / Address Update">Profile / Address Update</option>
+                    <option value="Other Support">Other Support</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Initial Status</label>
+                <select id="rcInitialStatus" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold outline-none">
+                    <option value="Open">🔴 Open</option>
+                    <option value="In Progress">🟠 In Progress</option>
+                    <option value="Forward">🟡 Forward</option>
+                    <option value="Resolve">🔵 Resolve</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Problem Description *</label>
+            <textarea id="rcDescription" rows="3" placeholder="Customer ki problem detail mein likhein..." class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-medium outline-none"></textarea>
+        </div>
+
+        <button type="button" onclick="raiseComplaintFromCrm()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-3.5 rounded-xl shadow text-xs uppercase tracking-wider">
+            <i class="fas fa-paper-plane mr-1.5"></i> Generate Complaint Reference ID
+        </button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, setPersistence, browserSessionPersistence, signInWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, onSnapshot, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
+    authDomain: "rent-easy-web.firebaseapp.com",
+    projectId: "rent-easy-web",
+    storageBucket: "rent-easy-web.firebasestorage.app",
+    messagingSenderId: "441449420109",
+    appId: "1:441449420109:web:81c8c5293c0e7fe8795304"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+await setPersistence(auth, browserSessionPersistence);
+
+/* ================= HTML ESCAPE & SANITIZATION ================= */
+function esc(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function normalizeAgent(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const emailStr = String(raw.email || raw.emailId || "").trim().toLowerCase();
+    const fallbackName = emailStr ? emailStr.split("@")[0] : "CRM Agent";
+    return {
+        id: String(raw.id || ""),
+        name: String(raw.name || raw.empName || raw.fullName || fallbackName).trim() || "CRM Agent",
+        email: emailStr,
+        mobile: String(raw.mobile || raw.mobileNumber || "").trim(),
+        uniqueId: String(raw.uniqueId || "CRM-AGENT").trim().toUpperCase(),
+        isActive: raw.isActive !== false,
+        handledCount: Number(raw.handledCount) || 0
+    };
+}
+
+function sanitizeFirestoreData(obj) {
+    const clean = {};
+    Object.keys(obj || {}).forEach(k => {
+        const val = obj[k];
+        if (val === undefined) {
+            clean[k] = "";
+        } else if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+            clean[k] = sanitizeFirestoreData(val);
+        } else {
+            clean[k] = val;
+        }
+    });
+    return clean;
+}
+
+/* ================= DETERMINISTIC DATE & TIME FORMATTER ================= */
+function getFormattedDateTime() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0");
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const yyyy = now.getFullYear();
+    const datePart = `${dd}-${mm}-${yyyy}`;
+
+    let hrs = now.getHours();
+    const mins = String(now.getMinutes()).padStart(2, "0");
+    const secs = String(now.getSeconds()).padStart(2, "0");
+    const ampm = hrs >= 12 ? "PM" : "AM";
+    hrs = hrs % 12;
+    hrs = hrs ? hrs : 12;
+    const timePart = `${String(hrs).padStart(2, "0")}:${mins}:${secs} ${ampm}`;
+
+    return {
+        datePart,
+        timePart,
+        full: `${datePart} ${timePart}`,
+        iso: now.toISOString(),
+        ms: now.getTime()
+    };
+}
+
+function updateAllLiveClocks() {
+    const dt = getFormattedDateTime().full;
+    const c1 = document.getElementById("topLiveClock");
+    const c2 = document.getElementById("liveTagTimestamp");
+    if (c1) c1.innerText = dt;
+    if (c2) c2.innerText = dt;
+}
+updateAllLiveClocks();
+setInterval(updateAllLiveClocks, 1000);
+
+/* ================= GLOBAL STATE ================= */
+let activeCrmAgent = null;
+let allOwnersCache = [];
+let allTenantsCache = [];
+let allHousesCache = [];
+let allRoomsCache = [];
+let allComplaintsCache = [];
+let allEmployeesCache = [];
+let allTagLogsCache = [];
+let lastMultiMatches = [];
+
+/* ================= LIVE CALL & DIALER INTEGRATION STATE ================= */
+let liveCallTargetUnsub = null;
+let liveCallAnsweredUnsub = null;
+let liveDialerAgentUnsub = null;
+let currentLiveCallSession = null;
+let autoOpenedCallIds = new Set();
+
+const DEFAULT_PRESET_TAGS = [
+    "Profile Verified",
+    "Details & Address Updated",
+    "Complaint Resolved",
+    "Complaint Forwarded",
+    "New Complaint Raised",
+    "Room Suggested to Customer",
+    "Room Linked Successfully",
+    "Room Unlinked",
+    "Owner Subscription Activated",
+    "Low Wallet Balance Informed",
+    "Follow-up Scheduled",
+    "Customer Not Reachable"
+];
+let presetTagsList = [...DEFAULT_PRESET_TAGS];
+
+let activeCustomerCtx = null;
+let selectedSavedTag = "";
+let selectedCrmPlan = { amount: 99, months: 1, name: "1 Month Pro Plan" };
+let crmCustomMonths = 1;
+
+/* ================= UI HELPERS ================= */
+const showLoader = (msg = "Loading...") => {
+    document.getElementById("loaderText").innerText = msg;
+    document.getElementById("globalLoader").classList.remove("hidden");
+};
+const hideLoader = () => document.getElementById("globalLoader").classList.add("hidden");
+window.closeModal = (id) => document.getElementById(id)?.classList.add("hidden");
+window.openCrmModal = (id) => {
+    if (id === "modalOwnerSubscription") prepareOwnerSubscriptionModal();
+    document.getElementById(id)?.classList.remove("hidden");
+};
+
+window.openMiniAdminLoginModal = () => {
+    document.getElementById("miniAdminLoginModal").classList.remove("hidden");
+    setTimeout(() => document.getElementById("miniAdminEmail")?.focus(), 100);
+};
+
+window.toggleMiniAdminPass = () => {
+    const inp = document.getElementById("miniAdminPassword");
+    const eye = document.getElementById("maPassEye");
+    if (inp.type === "password") { inp.type = "text"; eye.className = "fas fa-eye-slash"; }
+    else { inp.type = "password"; eye.className = "fas fa-eye"; }
+};
+
+window.toggleMobileActionsDrawer = () => {
+    const sb = document.getElementById("leftActionsSidebar");
+    if (!sb) return;
+    sb.classList.toggle("hidden");
+};
+
+window.filterSidebarTools = (q) => {
+    const term = (q || "").toLowerCase().trim();
+    document.querySelectorAll("#sidebarToolsList .sidebar-tool-item").forEach(el => {
+        el.classList.toggle("hidden", term && !el.innerText.toLowerCase().includes(term));
+    });
+};
+
+window.showAlert = (type, title, msg, cb) => {
+    const ab = document.getElementById("customAlert");
+    const box = document.getElementById("alertBox");
+    const btn = document.getElementById("closeAlertBtn");
+    document.getElementById("alertIcon").innerText = type === "success" ? "✅" : "⚠️";
+    document.getElementById("alertTitle").innerText = title;
+    document.getElementById("alertMessage").innerText = msg;
+    box.className = `bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl border-t-4 ${type === "success" ? "border-emerald-500" : "border-red-500"}`;
+    btn.className = `w-full text-white font-bold py-3 rounded-xl shadow ${type === "success" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"}`;
+    ab.classList.remove("hidden");
+    btn.onclick = () => { ab.classList.add("hidden"); if (cb) cb(); };
+};
+
+async function ensureCrmFirebaseSession() {
+    try {
+        if (!auth.currentUser) {
+            await signInAnonymously(auth);
+        }
+    } catch (err) {
+        console.warn("Auth session note:", err.code || err.message);
+    }
+}
+
+/* ================= CALL DIALER GATE & LIVE CALL CUSTOMER FACE ================= */
+function grantDialerLoginSession(agent) {
+    const token = `CRM-TOK-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const payload = {
+        ...agent,
+        crmLoginToken: token,
+        crmLoggedInAt: Date.now()
+    };
+    localStorage.setItem("rentEasyCrmVerifiedAgent", JSON.stringify(payload));
+    return token;
+}
+
+window.launchAgentCallDialer = () => {
+    if (!activeCrmAgent) {
+        return showAlert("error", "CRM Login Required", "Call Dialer use karne ke liye pehle CRM Agent Login karein.");
+    }
+    const savedRaw = localStorage.getItem("rentEasyCrmVerifiedAgent");
+    let token = "";
+    if (savedRaw) {
+        try { token = JSON.parse(savedRaw).crmLoginToken || ""; } catch (e) {}
+    }
+    if (!token) token = grantDialerLoginSession(activeCrmAgent);
+
+    const dialerUrl = new URL("agent-dialer.html", window.location.href);
+    dialerUrl.searchParams.set("agentId", activeCrmAgent.uniqueId);
+    dialerUrl.searchParams.set("token", token);
+    window.open(dialerUrl.toString(), "_blank");
+};
+
+function startLiveCallAndDialerListeners() {
+    stopLiveCallAndDialerListeners();
+    if (!activeCrmAgent) return;
+
+    // 1. Watch agent's dialer status indicator in call_agents
+    liveDialerAgentUnsub = onSnapshot(doc(db, "call_agents", activeCrmAgent.uniqueId), (snap) => {
+        const dot = document.getElementById("crmDialerStatusDot");
+        if (!dot) return;
+        if (!snap.exists()) {
+            dot.className = "w-2 h-2 rounded-full bg-slate-300";
+            dot.title = "Dialer Not Opened Yet";
+            return;
+        }
+        const st = snap.data().status || "offline";
+        const fresh = (Date.now() - (Number(snap.data().lastHeartbeat) || 0)) < 45000;
+        if (fresh && st === "available") {
+            dot.className = "w-2.5 h-2.5 rounded-full bg-lime-300 animate-ping";
+            dot.title = "Dialer Online & Ready";
+        } else if (fresh && (st === "busy" || st === "ringing")) {
+            dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300";
+            dot.title = "Dialer On Call";
+        } else {
+            dot.className = "w-2 h-2 rounded-full bg-slate-300";
+            dot.title = "Dialer Offline";
+        }
+    });
+
+    let targetCalls = [];
+    let answeredCalls = [];
+
+    const evaluateActiveCall = () => {
+        const merged = [...targetCalls, ...answeredCalls].filter(c => c.status === "ringing" || c.status === "connected");
+        merged.sort((a, b) => (Number(b.ringStartedAt) || 0) - (Number(a.ringStartedAt) || 0));
+        const activeCall = merged[0] || null;
+        currentLiveCallSession = activeCall;
+        renderLiveIncomingCallBanner(activeCall);
+
+        // Auto-open customer details in CRM when call connects and no un-tagged customer is blocking
+        if (activeCall && activeCall.status === "connected" && !autoOpenedCallIds.has(activeCall.callId)) {
+            if (!activeCustomerCtx || activeCustomerCtx.isTaggedInSession) {
+                autoOpenedCallIds.add(activeCall.callId);
+                openLiveCallCustomerAccount(true);
+            }
+        }
+    };
+
+    const qTarget = query(collection(db, "call_sessions"), where("targetAgentId", "==", activeCrmAgent.uniqueId));
+    liveCallTargetUnsub = onSnapshot(qTarget, (snap) => {
+        targetCalls = [];
+        snap.forEach(d => targetCalls.push({ id: d.id, ...d.data() }));
+        evaluateActiveCall();
+    });
+
+    const qAnswered = query(collection(db, "call_sessions"), where("answeredByAgentId", "==", activeCrmAgent.uniqueId));
+    liveCallAnsweredUnsub = onSnapshot(qAnswered, (snap) => {
+        answeredCalls = [];
+        snap.forEach(d => answeredCalls.push({ id: d.id, ...d.data() }));
+        evaluateActiveCall();
+    });
+}
+
+function stopLiveCallAndDialerListeners() {
+    if (liveCallTargetUnsub) { liveCallTargetUnsub(); liveCallTargetUnsub = null; }
+    if (liveCallAnsweredUnsub) { liveCallAnsweredUnsub(); liveCallAnsweredUnsub = null; }
+    if (liveDialerAgentUnsub) { liveDialerAgentUnsub(); liveDialerAgentUnsub = null; }
+    currentLiveCallSession = null;
+    document.getElementById("liveIncomingCallBanner")?.classList.add("hidden");
+}
+
+function renderLiveIncomingCallBanner(callObj) {
+    const banner = document.getElementById("liveIncomingCallBanner");
+    if (!banner) return;
+    if (!callObj) {
+        banner.classList.add("hidden");
+        return;
+    }
+
+    banner.classList.remove("hidden");
+    const isConnected = callObj.status === "connected";
+    const badge = document.getElementById("liveCallStateBadge");
+    badge.innerText = isConnected ? "🟢 LIVE CONNECTED CALL" : "🔔 INCOMING CALL";
+    badge.className = isConnected
+        ? "bg-emerald-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase"
+        : "bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase animate-pulse";
+
+    document.getElementById("liveCallCallerName").innerText = callObj.callerName || "Customer";
+    document.getElementById("liveCallCallerRole").innerText = (callObj.callerRole || "GUEST").toUpperCase();
+    document.getElementById("liveCallCallerId").innerText = `ID: ${callObj.callerGeneratedId || "GUEST"}`;
+
+    const unitInfo = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? " • Room " + callObj.roomNumber : ""}` : "Direct Web Call";
+    document.getElementById("liveCallCallerMeta").innerText = `📱 ${callObj.callerMobile || "No Mobile"} • ✉️ ${callObj.callerEmail || "No Email"} • 🏠 ${unitInfo}`;
+}
+
+window.openLiveCallCustomerAccount = async (isAutoTriggered = false) => {
+    if (!currentLiveCallSession) return;
+
+    if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
+        if (!isAutoTriggered) {
+            scrollToTagBox();
+            showAlert("error", "Mandatory Tagging Required!", "Pehle current open customer profile par Tag save karein, tabhi naye caller ki account details open hongi.");
+        }
+        return;
+    }
+
+    const callObj = currentLiveCallSession;
+    autoOpenedCallIds.add(callObj.callId);
+
+    if (!isAutoTriggered) showLoader("Opening Caller Account Details...");
+    try {
+        await syncAllCrmDatabases(false);
+
+        const cUid = (callObj.callerUid || "").trim();
+        const cGenId = (callObj.callerGeneratedId || "").trim().toUpperCase();
+        const cMob = (callObj.callerMobile || "").trim();
+        const cEmail = (callObj.callerEmail || "").trim().toLowerCase();
+
+        const ownerDoc = allOwnersCache.find(o => {
+            const assetId = "RE-OWN-" + (o.id || "").substring(0, 6).toUpperCase();
+            return (cUid && o.id === cUid) ||
+                   (cGenId && assetId === cGenId) ||
+                   (cMob && o.mobileNumber === cMob) ||
+                   (cEmail && (o.emailId || "").toLowerCase() === cEmail);
+        }) || null;
+
+        const tenantDoc = allTenantsCache.find(t =>
+            (cUid && t.id === cUid) ||
+            (cGenId && (t.tenantUniqueId || "").toUpperCase() === cGenId) ||
+            (cMob && t.mobile === cMob) ||
+            (cEmail && (t.email || "").toLowerCase() === cEmail)
+        ) || null;
+
+        const directRoom = allRoomsCache.find(r =>
+            !r.isDeleted && (
+                (cGenId && (r.tenantUniqueId || "").toUpperCase() === cGenId) ||
+                (cMob && r.tenantMobile === cMob) ||
+                (cEmail && ((r.tenantEmail || "").toLowerCase() === cEmail || (r.accessEmail || "").toLowerCase() === cEmail))
+            )
+        ) || null;
+
+        const matchedComplaint = allComplaintsCache.find(c =>
+            (cGenId && (c.userGeneratedId || "").toUpperCase() === cGenId) ||
+            (cMob && (c.userMobile === cMob || c.mobile === cMob)) ||
+            (cEmail && ((c.userEmail || "").toLowerCase() === cEmail || (c.email || "").toLowerCase() === cEmail))
+        ) || null;
+
+        const roleLabel = ownerDoc ? "Room Owner" : ((callObj.callerRole || "").toLowerCase() === "owner" ? "Room Owner" : "Rental");
+        const cand = {
+            label: ownerDoc?.ownerName || tenantDoc?.fullName || directRoom?.tenantName || callObj.callerName || "Customer",
+            role: roleLabel,
+            ownerDoc,
+            tenantDoc,
+            directRoom,
+            matchedComplaint
+        };
+
+        // If caller is a brand-new/guest caller without DB profile, still open 360 workspace with caller info
+        if (!ownerDoc && !tenantDoc && !directRoom && !matchedComplaint) {
+            activeCustomerCtx = {
+                role: (callObj.callerRole || "").toLowerCase() === "owner" ? "owner" : "tenant",
+                ownerDoc: null,
+                tenantDoc: null,
+                roomRecords: [],
+                matchedComplaint: null,
+                name: callObj.callerName || "Guest Caller",
+                mobile: callObj.callerMobile || "",
+                email: callObj.callerEmail || "",
+                uniqueId: callObj.callerGeneratedId || "GUEST-CALL",
+                identifier: callObj.callerMobile || callObj.callerEmail || callObj.callerGeneratedId || callObj.callId,
+                isTaggedInSession: false
+            };
+            selectedSavedTag = "";
+            document.getElementById("crmManualTagInput").value = "";
+            document.getElementById("crmTagNoteInput").value = `Live Web Call (${callObj.callId})`;
+            renderCustomerFullWorkspace();
+        } else {
+            activateCandidateContext(cand);
+            document.getElementById("crmTagNoteInput").value = `Live Web Call (${callObj.callId})`;
+        }
+    } finally {
+        if (!isAutoTriggered) hideLoader();
+    }
+};
+
+/* ================= PRESET TAGS ================= */
+async function syncPresetTags() {
+    try {
+        const snap = await getDoc(doc(db, "crm_settings", "preset_tags"));
+        if (snap.exists() && Array.isArray(snap.data().tags) && snap.data().tags.length > 0) {
+            presetTagsList = snap.data().tags;
+        } else {
+            presetTagsList = [...DEFAULT_PRESET_TAGS];
+        }
+    } catch (e) {
+        presetTagsList = [...DEFAULT_PRESET_TAGS];
+    }
+    renderPresetTagsUI();
+}
+
+function renderPresetTagsUI() {
+    const maBox = document.getElementById("maPresetTagsList");
+    if (maBox) {
+        maBox.innerHTML = presetTagsList.map((t, idx) => `
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full">
+                ${esc(t)}
+                <button type="button" onclick="removeGlobalPresetTag(${idx})" class="text-indigo-400 hover:text-red-600 ml-0.5 font-black">&times;</button>
+            </span>
+        `).join("");
+    }
+    const crmBox = document.getElementById("crmSavedTagsContainer");
+    if (crmBox) {
+        crmBox.innerHTML = presetTagsList.map(t => `
+            <button type="button" onclick="selectSavedCrmTag('${esc(t)}')" class="tag-chip ${selectedSavedTag === t ? "active" : ""}">
+                <i class="fas fa-tag mr-1 text-[10px]"></i>${esc(t)}
+            </button>
+        `).join("");
+    }
+}
+
+/* ================= MERGED TAG LOGS FETCHER ================= */
+async function fetchMergedTagLogs() {
+    const combined = [];
+    const seen = new Set();
+
+    try {
+        const newSnap = await getDocs(collection(db, "crm_tags"));
+        newSnap.forEach(d => {
+            const data = d.data();
+            const key = `${data.employeeUniqueId}_${data.customerIdentifier}_${data.createdAtMs || data.createdAt || d.id}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                combined.push({ id: d.id, source: "crm_tags", ...data });
+            }
+        });
+    } catch (e) {}
+
+    try {
+        const oldSnap = await getDocs(collection(db, "crm_call_logs"));
+        oldSnap.forEach(d => {
+            const data = d.data();
+            const mapped = {
+                id: d.id,
+                source: "crm_call_logs",
+                employeeDocId: data.empId || "",
+                employeeUniqueId: (data.empUniqueId || "").toUpperCase(),
+                employeeName: data.empName || "Agent",
+                customerName: data.customerName || "Customer",
+                customerRole: data.customerType || "Customer",
+                customerMobile: data.customerMobile || "",
+                customerEmail: data.customerEmail || "",
+                customerIdentifier: data.customerMobile || data.customerEmail || data.customerId || "CUSTOMER",
+                tag: data.tagText || "Tag",
+                note: data.notes || "",
+                dateStr: data.dateStr || "",
+                timeStr: data.timeStr || "",
+                createdAt: data.timestamp || "",
+                createdAtMs: data.timestamp ? new Date(data.timestamp).getTime() : 0
+            };
+            const key = `${mapped.employeeUniqueId}_${mapped.customerIdentifier}_${mapped.createdAtMs || d.id}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                combined.push(mapped);
+            }
+        });
+    } catch (e) {}
+
+    combined.sort((a, b) => (b.createdAtMs || new Date(b.createdAt || 0).getTime()) - (a.createdAtMs || new Date(a.createdAt || 0).getTime()));
+    return combined;
+}
+
+/* ================= PORTAL A: MINI ADMIN ================= */
+window.regenerateEmpCode = () => {
+    const rand = Math.floor(100000 + Math.random() * 900000);
+    const inp = document.getElementById("newEmpUniqueId");
+    if (inp) inp.value = "CRM-" + rand;
+};
+regenerateEmpCode();
+
+window.handleMiniAdminLogin = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("miniAdminEmail").value.trim();
+    const pass = document.getElementById("miniAdminPassword").value;
+    if (!email || !pass) return;
+
+    showLoader("Verifying Mini Admin...");
+    try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        const adminDoc = await getDoc(doc(db, "admins", cred.user.uid));
+        if (!adminDoc.exists() || adminDoc.data().role !== "super_admin" || adminDoc.data().isActive === false) {
+            await signOut(auth);
+            hideLoader();
+            return showAlert("error", "Unauthorized", "Is account ke paas Mini Admin access nahi hai.");
+        }
+
+        document.getElementById("miniAdminHeaderEmail").innerText = cred.user.email;
+        document.getElementById("miniAdminPassword").value = "";
+        closeModal("miniAdminLoginModal");
+        await syncPresetTags();
+        await loadMiniAdminData();
+        document.getElementById("dualAuthScreen").classList.add("hidden");
+        document.getElementById("miniAdminApp").classList.remove("hidden");
+        hideLoader();
+    } catch (err) {
+        hideLoader();
+        showAlert("error", "Login Failed", "Admin email ya password galat hai.");
+    }
+};
+
+window.logoutMiniAdmin = async () => {
+    await signOut(auth);
+    document.getElementById("miniAdminApp").classList.add("hidden");
+    document.getElementById("dualAuthScreen").classList.remove("hidden");
+};
+
+window.loadMiniAdminData = async () => {
+    showLoader("Loading CRM Team & Tag Reports...");
+    try {
+        const [empSnap, mergedLogs] = await Promise.all([
+            getDocs(collection(db, "crm_employees")),
+            fetchMergedTagLogs()
+        ]);
+
+        allEmployeesCache = [];
+        empSnap.forEach(d => {
+            const norm = normalizeAgent({ id: d.id, ...d.data() });
+            if (norm) allEmployeesCache.push(norm);
+        });
+        allEmployeesCache.sort((a, b) => (b.id || "").localeCompare(a.id || ""));
+
+        allTagLogsCache = mergedLogs;
+
+        const activeCount = allEmployeesCache.filter(x => x.isActive !== false).length;
+        const uniqueCustomersSet = new Set(allTagLogsCache.map(t => `${t.employeeUniqueId}_${t.customerIdentifier}`));
+
+        document.getElementById("maTotalEmp").innerText = allEmployeesCache.length;
+        document.getElementById("maActiveEmp").innerText = activeCount;
+        document.getElementById("maTotalHandled").innerText = uniqueCustomersSet.size;
+        document.getElementById("maTotalTags").innerText = allTagLogsCache.length;
+
+        const sel = document.getElementById("maGlobalTagEmpFilter");
+        if (sel) {
+            const prev = sel.value || "ALL";
+            sel.innerHTML = `<option value="ALL">All Employees (${allTagLogsCache.length})</option>` +
+                allEmployeesCache.map(e => `<option value="${esc(e.uniqueId)}" ${prev === e.uniqueId ? "selected" : ""}>${esc(e.name)} (${esc(e.uniqueId)})</option>`).join("");
+        }
+
+        renderMiniAdminEmployees();
+        renderMiniAdminGlobalFeed();
+        hideLoader();
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+window.createCrmEmployee = async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("newEmpName").value.trim();
+    const email = document.getElementById("newEmpEmail").value.trim().toLowerCase();
+    const mobile = document.getElementById("newEmpMobile").value.trim();
+    const uniqueId = document.getElementById("newEmpUniqueId").value.trim().toUpperCase();
+
+    if (!name || !email || mobile.length !== 10 || !uniqueId) {
+        return showAlert("error", "Incomplete Details", "Name, Email, 10-digit Mobile aur Unique ID mandatory hai.");
+    }
+
+    showLoader("Creating CRM Employee ID...");
+    try {
+        const dup = allEmployeesCache.find(x => x.uniqueId === uniqueId || x.email === email);
+        if (dup) {
+            hideLoader();
+            return showAlert("error", "Duplicate Entry", "Ye Email ID ya Unique CRM ID pehle se exist karti hai.");
+        }
+
+        await addDoc(collection(db, "crm_employees"), sanitizeFirestoreData({
+            name,
+            empName: name,
+            email,
+            mobile,
+            uniqueId,
+            isActive: true,
+            handledCount: 0,
+            createdAt: getFormattedDateTime().iso
+        }));
+
+        document.getElementById("newEmpName").value = "";
+        document.getElementById("newEmpEmail").value = "";
+        document.getElementById("newEmpMobile").value = "";
+        regenerateEmpCode();
+
+        await loadMiniAdminData();
+        showAlert("success", "CRM & Dialer ID Created!", `Employee ${name} ke liye Unique ID "${uniqueId}" activate ho gayi hai.`);
+    } catch (err) {
+        hideLoader();
+        showAlert("error", "Error", err.message);
+    }
+};
+
+window.addGlobalPresetTag = async () => {
+    const val = document.getElementById("newPresetTagInput").value.trim();
+    if (!val) return;
+    if (!presetTagsList.includes(val)) {
+        presetTagsList.push(val);
+        showLoader("Saving Preset Tag...");
+        try {
+            await setDoc(doc(db, "crm_settings", "preset_tags"), { tags: presetTagsList }, { merge: true });
+            document.getElementById("newPresetTagInput").value = "";
+            renderPresetTagsUI();
+            hideLoader();
+            showAlert("success", "Tag Saved", `"${val}" ready-made tags mein add ho gaya.`);
+        } catch (e) {
+            hideLoader();
+            showAlert("error", "Error", e.message);
+        }
+    }
+};
+
+window.removeGlobalPresetTag = async (idx) => {
+    const tag = presetTagsList[idx];
+    if (!tag || !confirm(`Preset tag "${tag}" ko remove karein?`)) return;
+    presetTagsList.splice(idx, 1);
+    showLoader("Removing Tag...");
+    try {
+        await setDoc(doc(db, "crm_settings", "preset_tags"), { tags: presetTagsList }, { merge: true });
+        renderPresetTagsUI();
+        hideLoader();
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+window.renderMiniAdminEmployees = () => {
+    const q = (document.getElementById("maEmpSearch")?.value || "").toLowerCase().trim();
+    const list = document.getElementById("maEmployeesList");
+    const filtered = allEmployeesCache.filter(emp => {
+        if (!q) return true;
+        return `${emp.name} ${emp.email} ${emp.mobile} ${emp.uniqueId}`.toLowerCase().includes(q);
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 py-8 text-sm font-bold">Abhi koi CRM employee add nahi hai.</div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(emp => {
+        const empTags = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === emp.uniqueId);
+        const uniqueHandled = new Set(empTags.map(t => t.customerIdentifier)).size;
+        const latestTag = empTags[0];
+        const isActive = emp.isActive !== false;
+
+        return `<div class="border ${isActive ? "border-slate-200 bg-slate-50/60" : "border-red-200 bg-red-50/40"} rounded-2xl p-4 space-y-2.5">
+            <div class="flex flex-wrap justify-between items-start gap-2">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono text-xs font-black bg-blue-600 text-white px-2.5 py-0.5 rounded">${esc(emp.uniqueId)}</span>
+                        <h4 class="font-black text-slate-800 text-base">${esc(emp.name)}</h4>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">${isActive ? "ACTIVE" : "DISABLED"}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 font-semibold mt-1">✉️ ${esc(emp.email)} • 📱 ${esc(emp.mobile)}</p>
+                </div>
+                <div class="flex gap-1.5 flex-wrap">
+                    <button onclick="openEmployeeWorkLog('${esc(emp.uniqueId)}')" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow hover:bg-indigo-700">
+                        <i class="fas fa-list-check mr-1"></i> Work (${empTags.length})
+                    </button>
+                    <button onclick="toggleCrmEmployeeActive('${esc(emp.id)}', ${!isActive}, '${esc(emp.uniqueId)}')" class="bg-white border border-slate-300 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs">
+                        ${isActive ? "Disable" : "Enable"}
+                    </button>
+                    <button onclick="deleteCrmEmployeeAccount('${esc(emp.id)}', '${esc(emp.name)}', '${esc(emp.uniqueId)}')" class="bg-red-50 border border-red-200 text-red-600 hover:bg-red-600 hover:text-white font-bold px-2.5 py-1.5 rounded-xl text-xs" title="Delete Employee">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
+                <span><strong class="text-indigo-700">${uniqueHandled}</strong> Customers Handled • <strong class="text-blue-700">${empTags.length}</strong> Total Tags</span>
+                <span class="text-[11px] text-slate-500 truncate">${latestTag ? `Last Tag: <strong>${esc(latestTag.tag)}</strong> (${esc(latestTag.dateStr)} ${esc(latestTag.timeStr || "")})` : "No tags yet"}</span>
+            </div>
+        </div>`;
+    }).join("");
+};
+
+window.renderMiniAdminGlobalFeed = () => {
+    const box = document.getElementById("maGlobalTagFeedList");
+    const filterUid = document.getElementById("maGlobalTagEmpFilter")?.value || "ALL";
+    if (!box) return;
+
+    const list = filterUid === "ALL"
+        ? allTagLogsCache
+        : allTagLogsCache.filter(l => (l.employeeUniqueId || "").toUpperCase() === filterUid);
+
+    if (list.length === 0) {
+        box.innerHTML = `<p class="text-center text-slate-400 text-xs font-bold py-6">Koi tagging entry nahi mili.</p>`;
+        return;
+    }
+
+    box.innerHTML = list.slice(0, 40).map(l => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-col sm:flex-row justify-between sm:items-center gap-1.5">
+            <div class="space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="bg-orange-600 text-white font-black px-2.5 py-0.5 rounded-full text-[11px]">${esc(l.tag)}</span>
+                    <span class="bg-slate-200 text-slate-800 font-bold px-2 py-0.5 rounded text-[10px] uppercase">${esc(l.customerRole || "Customer")}</span>
+                    <span class="font-black text-slate-800">${esc(l.customerName || "Customer")}</span>
+                    <span class="text-slate-500">(${esc(l.customerMobile || l.customerIdentifier || "")})</span>
+                </div>
+                <p class="text-[11px] text-slate-600">Agent: <strong>${esc(l.employeeName)}</strong> (<span class="font-mono text-blue-700">${esc(l.employeeUniqueId)}</span>)${l.note ? ` • <em>${esc(l.note)}</em>` : ""}</p>
+            </div>
+            <span class="font-mono font-bold text-slate-600 text-[11px] shrink-0">${esc(l.dateStr)} • ${esc(l.timeStr)}</span>
+        </div>
+    `).join("");
+};
+
+window.toggleCrmEmployeeActive = async (empDocId, nextState, empUniqueId) => {
+    showLoader("Updating status...");
+    try {
+        await updateDoc(doc(db, "crm_employees", empDocId), { isActive: nextState });
+        if (!nextState && empUniqueId) {
+            try {
+                await setDoc(doc(db, "call_agents", empUniqueId), {
+                    crmLoggedIn: false,
+                    status: "offline",
+                    currentCallId: ""
+                }, { merge: true });
+            } catch (e) {}
+        }
+        await loadMiniAdminData();
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+window.deleteCrmEmployeeAccount = async (empDocId, empName, empUniqueId) => {
+    if (!confirm(`CRM Employee "${empName}" ko permanently delete karein?`)) return;
+    showLoader("Deleting Employee...");
+    try {
+        await deleteDoc(doc(db, "crm_employees", empDocId));
+        if (empUniqueId) {
+            try { await deleteDoc(doc(db, "call_agents", empUniqueId)); } catch (e) {}
+        }
+        await loadMiniAdminData();
+        showAlert("success", "Deleted", `Employee ${empName} remove ho gaya.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+window.openEmployeeWorkLog = (empUniqueId) => {
+    const emp = allEmployeesCache.find(x => x.uniqueId === empUniqueId);
+    const logs = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === empUniqueId);
+    document.getElementById("ewlTitle").innerText = `${emp?.name || empUniqueId} — Handled & Tagging Log`;
+    document.getElementById("ewlSub").innerText = `Employee ID: ${empUniqueId} • Total Entries: ${logs.length}`;
+    const body = document.getElementById("ewlBody");
+    if (logs.length === 0) {
+        body.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm font-bold">Is employee ne abhi tak koi customer tag nahi kiya hai.</p>`;
+    } else {
+        body.innerHTML = logs.map(l => `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between items-center gap-2">
+                    <span class="bg-orange-600 text-white font-black px-2.5 py-0.5 rounded-full">${esc(l.tag)}</span>
+                    <span class="text-slate-500 font-mono font-bold">${esc(l.dateStr || "")} • ${esc(l.timeStr || "")}</span>
+                </div>
+                <p class="font-bold text-slate-800">Customer: ${esc(l.customerName || "Customer")} <span class="text-[10px] uppercase bg-slate-200 px-1.5 py-0.5 rounded">${esc(l.customerRole || "User")}</span> (${esc(l.customerMobile || l.customerIdentifier || "")})</p>
+                ${l.note ? `<p class="text-slate-600 italic">"${esc(l.note)}"</p>` : ""}
+            </div>
+        `).join("");
+    }
+    document.getElementById("empWorkLogModal").classList.remove("hidden");
+};
+
+/* ================= PORTAL B: CRM EMPLOYEE LOGIN & MASTER SYNC ================= */
+window.handleCrmEmployeeLogin = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("crmEmpEmail").value.trim().toLowerCase();
+    const uniqueId = document.getElementById("crmEmpUniqueId").value.trim().toUpperCase();
+    if (!email || !uniqueId) return;
+
+    showLoader("Authenticating CRM Agent...");
+    try {
+        await ensureCrmFirebaseSession();
+
+        const snap = await getDocs(query(collection(db, "crm_employees"), where("uniqueId", "==", uniqueId)));
+        let matched = null;
+        snap.forEach(d => {
+            const norm = normalizeAgent({ id: d.id, ...d.data() });
+            if (norm && norm.email === email) {
+                matched = norm;
+            }
+        });
+
+        if (!matched) {
+            hideLoader();
+            return showAlert("error", "Invalid Agent Credentials", "Email ID ya Unique Employee ID galat hai. Mini Admin se apni ID verify karein.");
+        }
+        if (matched.isActive === false) {
+            hideLoader();
+            return showAlert("error", "Account Disabled", "Aapki CRM ID Mini Admin dwara disable ki gayi hai.");
+        }
+
+        activeCrmAgent = matched;
+        sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(matched));
+        const loginToken = grantDialerLoginSession(matched);
+
+        // Mark CRM logged-in in call_agents so Call Dialer unlocks for this agent
+        try {
+            await setDoc(doc(db, "call_agents", matched.uniqueId), sanitizeFirestoreData({
+                agentUniqueId: matched.uniqueId,
+                agentName: matched.name,
+                agentEmail: matched.email,
+                agentMobile: matched.mobile,
+                crmLoggedIn: true,
+                crmLoginToken: loginToken,
+                status: "offline",
+                currentCallId: "",
+                updatedAt: new Date().toISOString()
+            }), { merge: true });
+        } catch (e) {}
+
+        await bootCrmWorkspace();
+        hideLoader();
+    } catch (err) {
+        hideLoader();
+        showAlert("error", "Agent Login Error", err.message);
+    }
+};
+
+async function bootCrmWorkspace() {
+    activeCrmAgent = normalizeAgent(activeCrmAgent);
+    document.getElementById("crmHeaderEmpId").innerText = activeCrmAgent.uniqueId;
+    document.getElementById("crmHeaderEmpName").innerText = activeCrmAgent.name;
+    document.getElementById("crmHeaderHandledCount").innerText = activeCrmAgent.handledCount || 0;
+
+    await syncPresetTags();
+    await syncAllCrmDatabases(false);
+    startLiveCallAndDialerListeners();
+
+    document.getElementById("dualAuthScreen").classList.add("hidden");
+    document.getElementById("crmEmployeeApp").classList.remove("hidden");
+}
+
+window.handleCrmLogout = async () => {
+    if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
+        scrollToTagBox();
+        return showAlert("error", "Mandatory Tagging Pending!", "Logout karne se pehle open ki gayi customer profile par aaj ki Date & Time ke saath Tag entry save karna mandatory hai.");
+    }
+
+    const logoutUid = activeCrmAgent?.uniqueId;
+    stopLiveCallAndDialerListeners();
+    activeCrmAgent = null;
+    activeCustomerCtx = null;
+    sessionStorage.removeItem("rentEasyCrmAgent");
+    localStorage.removeItem("rentEasyCrmVerifiedAgent");
+
+    if (logoutUid) {
+        try {
+            await setDoc(doc(db, "call_agents", logoutUid), {
+                crmLoggedIn: false,
+                crmLoginToken: "",
+                status: "offline",
+                currentCallId: ""
+            }, { merge: true });
+        } catch (e) {}
+    }
+
+    try { await signOut(auth); } catch (e) {}
+    document.getElementById("crmEmployeeApp").classList.add("hidden");
+    document.getElementById("dualAuthScreen").classList.remove("hidden");
+};
+
+window.syncAllCrmDatabases = async (withLoader = false) => {
+    if (withLoader) showLoader("Syncing Live CRM Data...");
+    try {
+        await ensureCrmFirebaseSession();
+        const [uSnap, tSnap, hSnap, cSnap, mergedTags] = await Promise.all([
+            getDocs(collection(db, "users")),
+            getDocs(collection(db, "tenants")),
+            getDocs(collection(db, "houses")),
+            getDocs(collection(db, "complaints")),
+            fetchMergedTagLogs()
+        ]);
+
+        allOwnersCache = [];
+        uSnap.forEach(d => allOwnersCache.push({ id: d.id, ...d.data() }));
+
+        allTenantsCache = [];
+        tSnap.forEach(d => allTenantsCache.push({ id: d.id, ...d.data() }));
+
+        allHousesCache = [];
+        allRoomsCache = [];
+        for (const hDoc of hSnap.docs) {
+            const hd = { id: hDoc.id, ...hDoc.data() };
+            allHousesCache.push(hd);
+            const rSnap = await getDocs(collection(db, "houses", hDoc.id, "rooms"));
+            rSnap.forEach(rDoc => {
+                allRoomsCache.push({
+                    id: rDoc.id,
+                    houseId: hDoc.id,
+                    houseName: hd.houseName || "House",
+                    houseAddress: hd.address || "",
+                    houseCity: hd.city || "",
+                    houseState: hd.state || "",
+                    housePincode: hd.pincode || "",
+                    ownerId: hd.ownerId,
+                    ...rDoc.data()
+                });
+            });
+        }
+
+        allComplaintsCache = [];
+        cSnap.forEach(d => allComplaintsCache.push({ id: d.id, ...d.data() }));
+        allComplaintsCache.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
+
+        allTagLogsCache = mergedTags;
+
+        if (activeCrmAgent) {
+            const agentTags = allTagLogsCache.filter(t => (t.employeeUniqueId || "").toUpperCase() === activeCrmAgent.uniqueId);
+            const count = Math.max(Number(activeCrmAgent.handledCount) || 0, new Set(agentTags.map(t => t.customerIdentifier)).size);
+            document.getElementById("crmHeaderHandledCount").innerText = count;
+        }
+
+        loadCrmRecentComplaints();
+        renderIdleVacantRooms();
+    } finally {
+        if (withLoader) hideLoader();
+    }
+};
+
+window.loadCrmRecentComplaints = () => {
+    const box = document.getElementById("crmRecentComplaintsList");
+    const badge = document.getElementById("idleComplaintCountBadge");
+    const stFilter = document.getElementById("idleComplaintStatusFilter")?.value || "ALL";
+    if (!box) return;
+
+    const filtered = stFilter === "ALL"
+        ? allComplaintsCache
+        : allComplaintsCache.filter(c => (c.status || "Open").toLowerCase().startsWith(stFilter.toLowerCase().substring(0, 5)));
+
+    if (badge) badge.innerText = `${filtered.length} Tickets`;
+
+    if (filtered.length === 0) {
+        box.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs font-bold">Koi complaint record nahi mila. Upar search bar se Mobile/Email/ID search karein.</div>`;
+        return;
+    }
+    box.innerHTML = filtered.slice(0, 25).map(c => {
+        const ref = c.referenceId || c.complaintId || c.id;
+        const st = c.status || "Open";
+        const stColor = (st === "Close" || st === "Closed" || st === "Resolve" || st === "Resolved")
+            ? "bg-emerald-100 text-emerald-700"
+            : ((st === "Forward" || st === "Forwarded") ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700");
+        const cName = c.userName || c.name || c.customerName || "Customer";
+        const cMob = c.userMobile || c.mobile || "N/A";
+        const cRole = c.userRole || c.userType || c.role || "Customer";
+        const cDate = c.createdDateStr ? `${c.createdDateStr} ${c.createdTimeStr || ""}` : (c.dateStr || (c.createdAt ? new Date(c.createdAt).toLocaleString("en-GB") : ""));
+        return `<div onclick="openComplaintByRef('${esc(ref)}')" class="bg-slate-50 hover:bg-orange-50 border border-slate-200 rounded-xl p-3 cursor-pointer transition flex justify-between items-center gap-2">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono text-xs font-black text-orange-700">${esc(ref)}</span>
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded uppercase ${stColor}">${esc(st)}</span>
+                    <span class="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded uppercase">${esc(cRole)}</span>
+                </div>
+                <p class="font-bold text-slate-800 text-xs sm:text-sm truncate mt-1">${esc(cName)} — ${esc(c.category || c.subject || "Complaint")}</p>
+                <p class="text-[11px] text-slate-500 truncate">📱 ${esc(cMob)} • ${esc(cDate)}</p>
+            </div>
+            <i class="fas fa-chevron-right text-slate-400"></i>
+        </div>`;
+    }).join("");
+};
+
+window.renderIdleVacantRooms = () => {
+    const q = (document.getElementById("idleRoomCityPin")?.value || "").toLowerCase().trim();
+    const occFilter = document.getElementById("idleRoomOccFilter")?.value || "Vacant";
+    const maxR = Number(document.getElementById("idleRoomMaxRent")?.value) || 0;
+    const list = document.getElementById("idleVacantRoomsList");
+    const rooms = allRoomsCache.filter(r => {
+        if (r.isDeleted) return false;
+        if (occFilter !== "ALL" && r.occupancyStatus !== occFilter) return false;
+        if (maxR > 0 && Number(r.rentAmount || 0) > maxR) return false;
+        if (!q) return true;
+        return `${r.houseName} ${r.houseAddress} ${r.houseCity} ${r.housePincode} ${r.roomNumber} ${r.configSize || ""}`.toLowerCase().includes(q);
+    });
+
+    if (rooms.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Matching room nahi mila.</p>`;
+        return;
+    }
+    list.innerHTML = rooms.slice(0, 18).map(r => {
+        const owner = allOwnersCache.find(o => o.id === r.ownerId) || {};
+        const isVac = r.occupancyStatus === "Vacant";
+        return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs space-y-1">
+            <div class="flex justify-between font-black text-slate-800 gap-2">
+                <span class="truncate">${esc(r.houseName)} • Room ${esc(r.roomNumber)}</span>
+                <span class="${isVac ? "text-emerald-600" : "text-rose-600"} shrink-0">₹${r.rentAmount || 0}/mo (${esc(r.occupancyStatus)})</span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${esc(r.houseAddress)} (${esc(r.housePincode || "N/A")})</p>
+            <p class="text-[10px] font-bold text-blue-600">${esc(r.propertyType || "Residential")} • ${esc(r.configSize || "Standard")} • Owner: ${esc(owner.ownerName || "Owner")}</p>
+        </div>`;
+    }).join("");
+};
+
+/* ================= UNIVERSAL SEARCH & PROFILE OPENER ================= */
+window.openComplaintByRef = (ref) => {
+    document.getElementById("crmUniversalQuery").value = ref;
+    searchCrmRecord();
+};
+
+window.searchCrmRecord = async () => {
+    if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
+        scrollToTagBox();
+        return showAlert("error", "Mandatory Tagging Required!", "Pehle current open customer profile par aaj ki Date & Time ke saath Tag save karein, tabhi dusri profile open hogi.");
+    }
+
+    const raw = document.getElementById("crmUniversalQuery").value.trim();
+    const filterType = document.getElementById("crmSearchFilterType")?.value || "all";
+    if (!raw) return showAlert("error", "Search Required", "Complaint ID, Mobile Number, Email ID ya Unique ID enter karein.");
+
+    showLoader("Searching Full Customer Profile...");
+    try {
+        await syncAllCrmDatabases(false);
+    } catch (e) {
+        hideLoader();
+        return showAlert("error", "Database Error", e.message);
+    }
+
+    const qLower = raw.toLowerCase();
+    const qUpper = raw.toUpperCase();
+
+    const matchedComplaints = allComplaintsCache.filter(c => {
+        const mob = c.userMobile || c.mobile || "";
+        const em = (c.userEmail || c.email || "").toLowerCase();
+        const gen = (c.userGeneratedId || c.uniqueId || "").toUpperCase();
+        if (filterType === "mobile") return mob.includes(raw);
+        if (filterType === "email") return em.includes(qLower);
+        if (filterType === "complaint") return `${c.id} ${c.referenceId || ""} ${c.complaintId || ""}`.toLowerCase().includes(qLower);
+        if (filterType === "unique") return gen.includes(qUpper);
+        return (
+            (c.id || "").toLowerCase() === qLower ||
+            (c.referenceId || "").toUpperCase().includes(qUpper) ||
+            (c.complaintId || "").toUpperCase().includes(qUpper) ||
+            gen === qUpper ||
+            mob === raw ||
+            em === qLower
+        );
+    });
+
+    const matchedOwners = allOwnersCache.filter(o => {
+        const assetId = "RE-OWN-" + (o.id || "").substring(0, 6).toUpperCase();
+        if (filterType === "mobile") return (o.mobileNumber || "").includes(raw);
+        if (filterType === "email") return (o.emailId || "").toLowerCase().includes(qLower);
+        if (filterType === "unique") return assetId.includes(qUpper) || (o.id || "").toUpperCase().includes(qUpper);
+        return (
+            (o.id || "") === raw ||
+            assetId === qUpper ||
+            (o.mobileNumber || "") === raw ||
+            (o.emailId || "").toLowerCase() === qLower ||
+            matchedComplaints.some(mc => mc.userUid === o.id || mc.userId === o.id || mc.ownerId === o.id || ((mc.userMobile || mc.mobile) && (mc.userMobile || mc.mobile) === o.mobileNumber))
+        );
+    });
+
+    const matchedTenants = allTenantsCache.filter(t => {
+        if (filterType === "mobile") return (t.mobile || "").includes(raw);
+        if (filterType === "email") return (t.email || "").toLowerCase().includes(qLower);
+        if (filterType === "unique") return `${t.id} ${t.tenantUniqueId || ""}`.toUpperCase().includes(qUpper);
+        return (
+            (t.id || "") === raw ||
+            (t.tenantUniqueId || "").toUpperCase() === qUpper ||
+            (t.mobile || "") === raw ||
+            (t.email || "").toLowerCase() === qLower ||
+            matchedComplaints.some(mc => mc.userUid === t.id || mc.userId === t.id || ((mc.userMobile || mc.mobile) && (mc.userMobile || mc.mobile) === t.mobile))
+        );
+    });
+
+    const matchedRooms = allRoomsCache.filter(r =>
+        !r.isDeleted && (
+            (r.tenantUniqueId || "").toUpperCase() === qUpper ||
+            (r.tenantMobile || "") === raw ||
+            (r.tenantEmail || "").toLowerCase() === qLower ||
+            (r.accessEmail || "").toLowerCase() === qLower ||
+            matchedComplaints.some(mc => ((mc.userMobile || mc.mobile) && (mc.userMobile || mc.mobile) === r.tenantMobile) || ((mc.userGeneratedId || "").toUpperCase() === (r.tenantUniqueId || "").toUpperCase()))
+        )
+    );
+
+    const candidates = [];
+    const usedKeys = new Set();
+
+    matchedOwners.forEach(o => {
+        usedKeys.add("owner_" + o.id);
+        candidates.push({
+            label: o.ownerName || "Room Owner",
+            role: "Room Owner",
+            sub: `📱 ${o.mobileNumber || "N/A"} • 📧 ${o.emailId || "N/A"} • Wallet: ₹${o.walletBalance || 0}`,
+            ownerDoc: o,
+            tenantDoc: matchedTenants.find(t => (t.mobile && t.mobile === o.mobileNumber) || (t.email && t.email === o.emailId)) || null,
+            matchedComplaint: matchedComplaints[0] || null
+        });
+    });
+
+    matchedTenants.forEach(t => {
+        if (candidates.some(c => c.tenantDoc?.id === t.id)) return;
+        usedKeys.add("tenant_" + t.id);
+        candidates.push({
+            label: t.fullName || "Rental Tenant",
+            role: "Rental",
+            sub: `📱 ${t.mobile || "N/A"} • 📧 ${t.email || "N/A"} • Linked Rooms: ${(t.linkedRooms || []).length}`,
+            ownerDoc: null,
+            tenantDoc: t,
+            matchedComplaint: matchedComplaints[0] || null
+        });
+    });
+
+    matchedRooms.forEach(r => {
+        const alreadyCovered = candidates.some(c =>
+            (c.tenantDoc && ((c.tenantDoc.mobile && c.tenantDoc.mobile === r.tenantMobile) || (c.tenantDoc.email && c.tenantDoc.email === r.tenantEmail))) ||
+            (c.ownerDoc && c.ownerDoc.mobileNumber === r.tenantMobile)
+        );
+        if (!alreadyCovered && !usedKeys.has("room_" + r.id)) {
+            usedKeys.add("room_" + r.id);
+            candidates.push({
+                label: r.tenantName || "Rental Occupant",
+                role: "Rental",
+                sub: `📱 ${r.tenantMobile || "N/A"} • ${r.houseName} Room ${r.roomNumber}`,
+                ownerDoc: null,
+                tenantDoc: null,
+                directRoom: r,
+                matchedComplaint: matchedComplaints[0] || null
+            });
+        }
+    });
+
+    if (candidates.length === 0 && matchedComplaints.length > 0) {
+        matchedComplaints.forEach(mc => {
+            candidates.push({
+                label: mc.userName || mc.name || "Customer",
+                role: (mc.userRole || mc.userType || "").toLowerCase().includes("owner") ? "Room Owner" : "Rental",
+                sub: `Ticket: ${mc.referenceId || mc.id} • 📱 ${mc.userMobile || mc.mobile || "N/A"}`,
+                ownerDoc: null,
+                tenantDoc: null,
+                matchedComplaint: mc
+            });
+        });
+    }
+
+    if (candidates.length === 0) {
+        hideLoader();
+        return showAlert("error", "Record Not Found", `"${raw}" se koi Room Owner, Rental ya Complaint nahi mili.`);
+    }
+
+    const multiBar = document.getElementById("crmMultiMatchBar");
+    const multiList = document.getElementById("crmMultiMatchList");
+    if (candidates.length > 1) {
+        lastMultiMatches = candidates;
+        multiBar.classList.remove("hidden");
+        multiList.innerHTML = candidates.map((c, idx) => `
+            <div onclick="openCandidateProfile(${idx})" class="bg-white border border-orange-200 hover:border-orange-500 rounded-xl p-2.5 flex justify-between items-center gap-2 cursor-pointer shadow-sm">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded uppercase ${c.role === "Room Owner" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}">${esc(c.role)}</span>
+                    <span class="font-black text-slate-800 text-xs ml-1.5">${esc(c.label)}</span>
+                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${esc(c.sub)}</p>
+                </div>
+                <span class="text-xs font-black text-orange-600 shrink-0">Open →</span>
+            </div>
+        `).join("");
+    } else {
+        multiBar.classList.add("hidden");
+    }
+
+    activateCandidateContext(candidates[0]);
+    hideLoader();
+};
+
+window.openCandidateProfile = (idx) => {
+    if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
+        scrollToTagBox();
+        return showAlert("error", "Mandatory Tagging Required!", "Pehle current open customer profile par Tag save karein.");
+    }
+    const cand = lastMultiMatches[idx];
+    if (cand) activateCandidateContext(cand);
+};
+
+function activateCandidateContext(cand) {
+    const ownerDoc = cand.ownerDoc || null;
+    const tenantDoc = cand.tenantDoc || null;
+    const matchedComplaint = cand.matchedComplaint || null;
+
+    const mcMob = matchedComplaint?.userMobile || matchedComplaint?.mobile || "";
+    const roomMatches = allRoomsCache.filter(r =>
+        !r.isDeleted && (
+            (cand.directRoom && r.id === cand.directRoom.id) ||
+            (tenantDoc && (
+                (r.tenantMobile && r.tenantMobile === tenantDoc.mobile) ||
+                (r.tenantEmail && r.tenantEmail.toLowerCase() === (tenantDoc.email || "").toLowerCase()) ||
+                (tenantDoc.linkedRooms || []).some(lr => (lr.roomId || lr) === r.id)
+            )) ||
+            (mcMob && r.tenantMobile === mcMob)
+        )
+    );
+
+    let role = "tenant";
+    if (ownerDoc && (tenantDoc || roomMatches.length > 0)) role = "both";
+    else if (ownerDoc) role = "owner";
+    else role = "tenant";
+
+    const firstRoom = roomMatches[0];
+    const displayName = ownerDoc?.ownerName || tenantDoc?.fullName || firstRoom?.tenantName || matchedComplaint?.userName || matchedComplaint?.name || "Customer";
+    const displayMobile = ownerDoc?.mobileNumber || tenantDoc?.mobile || firstRoom?.tenantMobile || mcMob || "";
+    const displayEmail = ownerDoc?.emailId || tenantDoc?.email || firstRoom?.tenantEmail || matchedComplaint?.userEmail || matchedComplaint?.email || "";
+    const displayUniqueId = ownerDoc
+        ? ("RE-OWN-" + ownerDoc.id.substring(0, 6).toUpperCase())
+        : (tenantDoc?.tenantUniqueId || firstRoom?.tenantUniqueId || matchedComplaint?.userGeneratedId || tenantDoc?.id || matchedComplaint?.referenceId || "N/A");
+
+    activeCustomerCtx = {
+        role,
+        ownerDoc,
+        tenantDoc,
+        roomRecords: roomMatches,
+        matchedComplaint,
+        name: displayName,
+        mobile: displayMobile,
+        email: displayEmail,
+        uniqueId: displayUniqueId,
+        identifier: displayMobile || displayEmail || displayUniqueId,
+        isTaggedInSession: false
+    };
+
+    selectedSavedTag = "";
+    document.getElementById("crmManualTagInput").value = "";
+    document.getElementById("crmTagNoteInput").value = "";
+
+    renderCustomerFullWorkspace();
+}
+
+function renderCustomerFullWorkspace() {
+    const ctx = activeCustomerCtx;
+    if (!ctx) return;
+
+    document.getElementById("crmIdleQueueView").classList.add("hidden");
+    document.getElementById("crmCustomerWorkspace").classList.remove("hidden");
+    document.getElementById("topCustomerQuickControls").classList.remove("hidden");
+
+    updateMandatoryTagUI(false);
+
+    const roleBadge = document.getElementById("cpRoleBadge");
+    if (ctx.role === "owner") {
+        roleBadge.className = "bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase";
+        roleBadge.innerText = "ROOM OWNER";
+    } else if (ctx.role === "both") {
+        roleBadge.className = "bg-purple-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase";
+        roleBadge.innerText = "OWNER + RENTAL";
+    } else {
+        roleBadge.className = "bg-emerald-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase";
+        roleBadge.innerText = "RENTAL (TENANT)";
+    }
+
+    document.getElementById("cpUniqueIdBadge").innerText = "ID: " + ctx.uniqueId;
+    document.getElementById("cpDisplayName").innerText = ctx.name;
+
+    const src = ctx.ownerDoc || ctx.tenantDoc || ctx.roomRecords[0] || {};
+    const locParts = [src.area, src.city || ctx.roomRecords[0]?.houseCity, src.state || ctx.roomRecords[0]?.houseState, src.pincode || ctx.roomRecords[0]?.housePincode].filter(Boolean);
+    document.getElementById("cpLocationBadge").innerHTML = `<i class="fas fa-map-marker-alt text-red-500 mr-1"></i>${esc(locParts.join(", ") || "Location Not Set")}`;
+
+    if (ctx.ownerDoc) {
+        const o = ctx.ownerDoc;
+        const wal = Number(o.walletBalance) || 0;
+        const isPro = o.planType === "pro" && (!o.planExpiry || new Date(o.planExpiry) > new Date());
+        const expText = o.planExpiry ? new Date(o.planExpiry).toLocaleDateString("en-GB") : "No Plan";
+        const oHouses = allHousesCache.filter(h => h.ownerId === o.id && !h.isDeleted);
+        const oRooms = allRoomsCache.filter(r => r.ownerId === o.id && !r.isDeleted);
+
+        document.getElementById("snapCard1Main").innerText = isPro ? "PRO SUBSCRIPTION" : "FREE TIER PLAN";
+        document.getElementById("snapCard1Sub").innerText = `${oHouses.length} Houses • ${oRooms.length} Total Rooms`;
+        document.getElementById("snapCard2Status").innerText = o.isVerified === false ? "BLOCKED" : "ACTIVE";
+        document.getElementById("snapCard2Status").className = `${o.isVerified === false ? "bg-red-600" : "bg-emerald-600"} text-white text-[10px] font-black px-2 py-0.5 rounded uppercase`;
+        document.getElementById("snapCard2Date").innerText = isPro ? `Valid Till: ${expText}` : "Validity: Free Plan";
+        document.getElementById("snapCard3Main").innerText = `Wallet: ₹${wal}`;
+        document.getElementById("snapCard3Sub").innerText = src.prefLocation ? `Pref: ${src.prefLocation}` : (wal >= 99 ? "Sufficient for Plan Activation" : "Low Balance (Topup Needed)");
+    } else {
+        const rm = ctx.roomRecords[0];
+        document.getElementById("snapCard1Main").innerText = rm ? `${rm.houseName} — Room ${rm.roomNumber}` : "No Room Linked";
+        document.getElementById("snapCard1Sub").innerText = rm ? `Monthly Rent: ₹${rm.rentAmount || 0} • Water: ₹${rm.waterBillFixed || 0}` : "Tap Link Room to assign";
+        document.getElementById("snapCard2Status").innerText = rm ? (rm.paymentStatus || "ACTIVE") : "ACTIVE";
+        document.getElementById("snapCard2Status").className = "bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase";
+        document.getElementById("snapCard2Date").innerText = `Linked Rooms: ${ctx.roomRecords.length}`;
+        const totalDep = ctx.roomRecords.reduce((s, r) => s + (Number(r.deposit) || 0), 0);
+        document.getElementById("snapCard3Main").innerText = `Deposit: ₹${totalDep}`;
+        document.getElementById("snapCard3Sub").innerText = src.prefLocation ? `Pref: ${src.prefLocation} (${src.prefBudget || "Any"})` : (rm ? `Due Status: ${rm.paymentStatus || "Pending"}` : "No active dues");
+    }
+
+    document.getElementById("snapCard4Mobile").innerText = `📱 ${ctx.mobile || "No Mobile"}`;
+    document.getElementById("snapCard4Email").innerText = `✉️ ${ctx.email || "No Email"}`;
+
+    document.getElementById("editCustName").value = ctx.name || "";
+    document.getElementById("editCustMobile").value = ctx.mobile || "";
+    document.getElementById("editCustAltMobile").value = src.tenantAlt || src.altMobile || "";
+    document.getElementById("editCustEmail").value = ctx.email || "";
+    document.getElementById("editCustPincode").value = src.pincode || ctx.roomRecords[0]?.housePincode || "";
+    document.getElementById("editCustArea").value = src.area || "";
+    document.getElementById("editCustCity").value = src.city || ctx.roomRecords[0]?.houseCity || "";
+    document.getElementById("editCustState").value = src.state || ctx.roomRecords[0]?.houseState || "";
+    document.getElementById("editCustAddress").value = src.address || ctx.roomRecords[0]?.houseAddress || "";
+    document.getElementById("editCustPrefLocation").value = src.prefLocation || "";
+    document.getElementById("editCustPrefBudget").value = src.prefBudget || "";
+
+    document.getElementById("rcAutoName").innerText = ctx.name;
+    document.getElementById("rcAutoRole").innerText = ctx.role.toUpperCase();
+    document.getElementById("rcAutoMobile").innerText = ctx.mobile || "N/A";
+    document.getElementById("rcAutoEmail").innerText = ctx.email || "N/A";
+    const roomLine = document.getElementById("rcAutoRoomLine");
+    if (ctx.roomRecords[0]) {
+        roomLine.classList.remove("hidden");
+        roomLine.innerText = `Linked Unit: ${ctx.roomRecords[0].houseName} — Room ${ctx.roomRecords[0].roomNumber}`;
+    } else {
+        roomLine.classList.add("hidden");
+    }
+
+    renderCustomerLinkedRooms();
+    populateVacantRoomsDropdown();
+    renderCrmRoomSuggestions();
+    renderCustomerComplaints();
+    renderPresetTagsUI();
+    renderCustomerTagHistory();
+    renderWorkspaceLinkedRoomsTab();
+    switchMainPanelTab("Complaints");
+}
+
+window.openPrimaryRoleActionModal = () => {
+    if (!activeCustomerCtx) return;
+    if (activeCustomerCtx.ownerDoc) openCrmModal("modalOwnerSubscription");
+    else openCrmModal("modalLinkUnlinkRoom");
+};
+
+window.openQuickWhatsAppCustomer = () => {
+    if (!activeCustomerCtx?.mobile || activeCustomerCtx.mobile.length !== 10) {
+        return showAlert("error", "No Mobile", "Valid 10-digit mobile number available nahi hai.");
+    }
+    const msg = encodeURIComponent(`Hello ${activeCustomerCtx.name}, Rent Easy Customer Support (8866653002) se sampark karne ke liye dhanyavad.`);
+    window.open(`https://wa.me/91${activeCustomerCtx.mobile}?text=${msg}`, "_blank");
+};
+
+window.switchMainPanelTab = (tabName) => {
+    ["Complaints", "TagLogs", "LinkedRooms"].forEach(t => {
+        document.getElementById("mainPanel" + t)?.classList.add("hidden");
+    });
+    document.getElementById("mainPanel" + tabName)?.classList.remove("hidden");
+    document.querySelectorAll(".sub-tab").forEach(b => {
+        b.classList.toggle("active", b.dataset.mtab === tabName);
+    });
+};
+
+window.autoFillCrmPincode = async (pin) => {
+    if (!pin || pin.length !== 6) return;
+    try {
+        const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        const data = await res.json();
+        if (data[0]?.Status === "Success" && data[0]?.PostOffice?.length > 0) {
+            const po = data[0].PostOffice[0];
+            document.getElementById("editCustState").value = po.State || "";
+            document.getElementById("editCustCity").value = po.District || "";
+            document.getElementById("editCustArea").value = po.Block || po.Name || "";
+        }
+    } catch (e) {}
+};
+
+/* ================= SAVE FULL PROFILE UPDATES ================= */
+window.saveCrmCustomerProfileUpdates = async () => {
+    if (!activeCustomerCtx) return;
+    const newName = document.getElementById("editCustName").value.trim();
+    const newMobile = document.getElementById("editCustMobile").value.trim();
+    const newAlt = document.getElementById("editCustAltMobile").value.trim();
+    const newEmail = document.getElementById("editCustEmail").value.trim();
+    const newPin = document.getElementById("editCustPincode").value.trim();
+    const newArea = document.getElementById("editCustArea").value.trim();
+    const newCity = document.getElementById("editCustCity").value.trim();
+    const newState = document.getElementById("editCustState").value.trim();
+    const newAddress = document.getElementById("editCustAddress").value.trim();
+    const newPrefLocation = document.getElementById("editCustPrefLocation").value.trim();
+    const newPrefBudget = document.getElementById("editCustPrefBudget").value.trim();
+
+    if (!newName || !newMobile) return showAlert("error", "Required", "Name aur Mobile number mandatory hai.");
+
+    showLoader("Updating Customer Profile...");
+    try {
+        if (activeCustomerCtx.ownerDoc) {
+            await updateDoc(doc(db, "users", activeCustomerCtx.ownerDoc.id), sanitizeFirestoreData({
+                ownerName: newName,
+                mobileNumber: newMobile,
+                altMobile: newAlt,
+                emailId: newEmail,
+                pincode: newPin,
+                area: newArea,
+                city: newCity,
+                state: newState,
+                address: newAddress,
+                prefLocation: newPrefLocation,
+                prefBudget: newPrefBudget
+            }));
+            Object.assign(activeCustomerCtx.ownerDoc, {
+                ownerName: newName, mobileNumber: newMobile, altMobile: newAlt, emailId: newEmail,
+                pincode: newPin, area: newArea, city: newCity, state: newState, address: newAddress,
+                prefLocation: newPrefLocation, prefBudget: newPrefBudget
+            });
+        }
+        if (activeCustomerCtx.tenantDoc) {
+            await updateDoc(doc(db, "tenants", activeCustomerCtx.tenantDoc.id), sanitizeFirestoreData({
+                fullName: newName,
+                mobile: newMobile,
+                altMobile: newAlt,
+                email: newEmail,
+                pincode: newPin,
+                area: newArea,
+                city: newCity,
+                state: newState,
+                address: newAddress,
+                prefLocation: newPrefLocation,
+                prefBudget: newPrefBudget
+            }));
+            Object.assign(activeCustomerCtx.tenantDoc, {
+                fullName: newName, mobile: newMobile, altMobile: newAlt, email: newEmail,
+                pincode: newPin, area: newArea, city: newCity, state: newState, address: newAddress,
+                prefLocation: newPrefLocation, prefBudget: newPrefBudget
+            });
+        }
+        for (const rm of activeCustomerCtx.roomRecords) {
+            await updateDoc(doc(db, "houses", rm.houseId, "rooms", rm.id), sanitizeFirestoreData({
+                tenantName: newName,
+                tenantMobile: newMobile,
+                tenantAlt: newAlt,
+                tenantEmail: newEmail
+            }));
+        }
+
+        activeCustomerCtx.name = newName;
+        activeCustomerCtx.mobile = newMobile;
+        activeCustomerCtx.email = newEmail;
+
+        await syncAllCrmDatabases(false);
+        renderCustomerFullWorkspace();
+        closeModal("modalFullProfile");
+        hideLoader();
+        showAlert("success", "Profile Updated!", "Customer ki details update ho gayi hain. Ab Call Tagging entry save karein.");
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Update Failed", e.message);
+    }
+};
+
+/* ================= SUBSCRIPTION TOOL (MANDATORY WALLET BALANCE + CUSTOM MONTHS) ================= */
+function prepareOwnerSubscriptionModal() {
+    const notOwner = document.getElementById("subNotOwnerNotice");
+    const ownerBody = document.getElementById("subOwnerBody");
+    if (!activeCustomerCtx?.ownerDoc) {
+        notOwner.classList.remove("hidden");
+        ownerBody.classList.add("hidden");
+        return;
+    }
+    notOwner.classList.add("hidden");
+    ownerBody.classList.remove("hidden");
+
+    const o = activeCustomerCtx.ownerDoc;
+    const wal = Number(o.walletBalance) || 0;
+    const isPro = o.planType === "pro" && (!o.planExpiry || new Date(o.planExpiry) > new Date());
+    const expDate = o.planExpiry ? new Date(o.planExpiry) : null;
+    const daysLeft = (isPro && expDate) ? Math.max(0, Math.ceil((expDate - new Date()) / (1000 * 60 * 60 * 24))) : 0;
+
+    document.getElementById("subModalOwnerId").innerText = "RE-OWN-" + o.id.substring(0, 6).toUpperCase();
+    document.getElementById("subModalCurrPlan").innerText = isPro ? `PRO (${daysLeft} Days Left)` : "FREE PLAN";
+    document.getElementById("subModalDates").innerText = isPro
+        ? `Exp: ${expDate.toLocaleDateString("en-GB")}`
+        : "No Active Subscription";
+    document.getElementById("subModalWalletBal").innerText = "₹" + wal;
+
+    crmCustomMonths = 1;
+    document.getElementById("crmCustomMonthCount").innerText = "1";
+    document.getElementById("crmCustomMonthTotal").innerText = "₹99";
+    checkCrmSelectedPlanBalance();
+}
+
+window.selectCrmOwnerPlan = (amount, months, name, el) => {
+    selectedCrmPlan = { amount, months, name };
+    document.querySelectorAll(".crm-owner-plan").forEach(c => {
+        c.classList.remove("border-orange-500", "bg-orange-50");
+        c.classList.add("border-slate-200", "bg-slate-50");
+    });
+    el.classList.remove("border-slate-200", "bg-slate-50");
+    el.classList.add("border-orange-500", "bg-orange-50");
+    checkCrmSelectedPlanBalance();
+};
+
+window.updateCrmCustomMonths = (delta) => {
+    crmCustomMonths = Math.max(1, (crmCustomMonths || 1) + delta);
+    const total = crmCustomMonths * 99;
+    document.getElementById("crmCustomMonthCount").innerText = String(crmCustomMonths);
+    document.getElementById("crmCustomMonthTotal").innerText = "₹" + total;
+    document.querySelectorAll(".crm-owner-plan").forEach(c => {
+        c.classList.remove("border-orange-500", "bg-orange-50");
+        c.classList.add("border-slate-200", "bg-slate-50");
+    });
+    selectedCrmPlan = {
+        amount: total,
+        months: crmCustomMonths,
+        name: `Custom ${crmCustomMonths} Month(s) Pro Plan`
+    };
+    checkCrmSelectedPlanBalance();
+};
+
+function checkCrmSelectedPlanBalance() {
+    const warnBox = document.getElementById("subBalanceWarningBox");
+    if (!activeCustomerCtx?.ownerDoc || !warnBox) return false;
+    const bal = Number(activeCustomerCtx.ownerDoc.walletBalance) || 0;
+    if (bal < selectedCrmPlan.amount) {
+        warnBox.classList.remove("hidden");
+        warnBox.innerHTML = `<i class="fas fa-exclamation-triangle mr-1"></i> Insufficient Wallet Balance! Wallet mein sirf <strong>₹${bal}</strong> hai, jabki <strong>${esc(selectedCrmPlan.name)}</strong> ke liye <strong>₹${selectedCrmPlan.amount}</strong> mandatory hai.`;
+        return false;
+    } else {
+        warnBox.classList.add("hidden");
+        return true;
+    }
+}
+
+window.activateOwnerSubscriptionFromCrm = async () => {
+    const owner = activeCustomerCtx?.ownerDoc;
+    if (!owner) return;
+
+    const currentBal = Number(owner.walletBalance) || 0;
+    if (currentBal < selectedCrmPlan.amount) {
+        return showAlert("error", "Balance Mandatory!", `Room Owner ke wallet mein insufficient balance hai (Available: ₹${currentBal}, Required: ₹${selectedCrmPlan.amount}).`);
+    }
+
+    if (!confirm(`Room Owner ${owner.ownerName || "Owner"} ke wallet se ₹${selectedCrmPlan.amount} deduct karke ${selectedCrmPlan.name} activate karein?`)) return;
+
+    showLoader("Activating Owner Subscription...");
+    try {
+        const dt = getFormattedDateTime();
+        const newBal = currentBal - selectedCrmPlan.amount;
+        let expiry = new Date();
+        if (owner.planExpiry && new Date(owner.planExpiry) > expiry) {
+            expiry = new Date(owner.planExpiry);
+        }
+        expiry.setMonth(expiry.getMonth() + selectedCrmPlan.months);
+
+        await updateDoc(doc(db, "users", owner.id), sanitizeFirestoreData({
+            walletBalance: newBal,
+            planType: "pro",
+            planExpiry: expiry.toISOString(),
+            planPurchaseDate: dt.iso,
+            adminAlert: {
+                seen: false,
+                type: "success",
+                title: "Subscription Activated via CRM!",
+                message: `Aapka ${selectedCrmPlan.name} (${expiry.toLocaleDateString("en-GB")} tak) activate ho gaya hai. Remaining Wallet: ₹${newBal}`
+            }
+        }));
+
+        await addDoc(collection(db, "transactions"), sanitizeFirestoreData({
+            ownerId: owner.id,
+            houseName: "CRM Portal",
+            roomName: "Subscription",
+            tenantName: owner.ownerName || "Owner",
+            amount: selectedCrmPlan.amount,
+            mode: `Wallet (CRM: ${activeCrmAgent.uniqueId})`,
+            type: "Subscription Purchased",
+            status: "Active",
+            date: dt.iso,
+            note: `Activated ${selectedCrmPlan.name} by CRM Agent ${activeCrmAgent.name}`
+        }));
+
+        owner.walletBalance = newBal;
+        owner.planType = "pro";
+        owner.planExpiry = expiry.toISOString();
+        owner.planPurchaseDate = dt.iso;
+
+        await syncAllCrmDatabases(false);
+        renderCustomerFullWorkspace();
+        closeModal("modalOwnerSubscription");
+        hideLoader();
+        showAlert("success", "Subscription Activated!", `${selectedCrmPlan.name} activate ho gaya. New Wallet Balance: ₹${newBal}.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+/* ================= RENTAL ROOM LINK & UNLINK ================= */
+function renderCustomerLinkedRooms() {
+    const box = document.getElementById("customerLinkedRoomsList");
+    const rooms = activeCustomerCtx?.roomRecords || [];
+    if (rooms.length === 0) {
+        box.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-center text-xs text-slate-500 font-semibold">Abhi koi room linked nahi hai.</div>`;
+        return;
+    }
+    box.innerHTML = rooms.map(r => `
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex justify-between items-center gap-2">
+            <div class="min-w-0">
+                <p class="font-black text-slate-800 text-xs sm:text-sm truncate">🏠 ${esc(r.houseName)} — Room ${esc(r.roomNumber)}</p>
+                <p class="text-[11px] text-slate-600">Rent: ₹${r.rentAmount || 0} • Deposit: ₹${r.deposit || 0} • ID: ${esc(r.tenantUniqueId || "LINKED")}</p>
+            </div>
+            <button type="button" onclick="unlinkRoomFromCustomerCrm('${esc(r.houseId)}', '${esc(r.id)}')" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shrink-0">
+                <i class="fas fa-unlink mr-1"></i> Unlink
+            </button>
+        </div>
+    `).join("");
+}
+
+function renderWorkspaceLinkedRoomsTab() {
+    const box = document.getElementById("workspaceLinkedRoomsSummary");
+    if (!box || !activeCustomerCtx) return;
+
+    if (activeCustomerCtx.ownerDoc) {
+        const oHouses = allHousesCache.filter(h => h.ownerId === activeCustomerCtx.ownerDoc.id && !h.isDeleted);
+        box.innerHTML = oHouses.length === 0
+            ? `<p class="text-xs text-slate-400">Owner ka koi house record nahi mila.</p>`
+            : oHouses.map(h => {
+                const hRooms = allRoomsCache.filter(r => r.houseId === h.id && !r.isDeleted);
+                return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                    <p class="font-black text-slate-800">🏠 ${esc(h.houseName)} (${esc(h.pincode || "N/A")}) — ${hRooms.length} Rooms</p>
+                    <p class="text-slate-500">${esc(h.address || "")}</p>
+                </div>`;
+            }).join("");
+    } else {
+        const rooms = activeCustomerCtx.roomRecords || [];
+        box.innerHTML = rooms.length === 0
+            ? `<p class="text-xs text-slate-400">Koi linked room nahi hai. Action ribbon se "Link / Unlink Room" click karein.</p>`
+            : rooms.map(r => `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center text-xs">
+                    <div>
+                        <p class="font-black text-slate-800">🏠 ${esc(r.houseName)} — Room ${esc(r.roomNumber)}</p>
+                        <p class="text-slate-500">Rent: ₹${r.rentAmount || 0}/mo • Deposit: ₹${r.deposit || 0} • ${esc(r.houseAddress || "")}</p>
+                    </div>
+                    <button type="button" onclick="openCrmModal('modalLinkUnlinkRoom')" class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg">Manage</button>
+                </div>
+            `).join("");
+    }
+}
+
+function populateVacantRoomsDropdown() {
+    const sel = document.getElementById("crmLinkRoomSelect");
+    const vacants = allRoomsCache.filter(r => !r.isDeleted && r.occupancyStatus === "Vacant");
+    sel.innerHTML = `<option value="">Select Vacant Room (${vacants.length} available)...</option>` +
+        vacants.map(r => `<option value="${esc(r.houseId)}|${esc(r.id)}">${esc(r.houseName)} — Room ${esc(r.roomNumber)} (₹${r.rentAmount || 0}/mo • ${esc(r.houseCity || "")} ${esc(r.housePincode || "")})</option>`).join("");
+}
+
+window.linkRoomToCustomerFromCrm = async () => {
+    if (!activeCustomerCtx) return;
+    const val = document.getElementById("crmLinkRoomSelect").value;
+    if (!val) return showAlert("error", "Select Room", "Link karne ke liye pehle ek vacant room select karein.");
+
+    const [hId, rId] = val.split("|");
+    const room = allRoomsCache.find(r => r.houseId === hId && r.id === rId);
+    if (!room) return;
+
+    const dep = Number(document.getElementById("crmLinkDepositInput").value) || 0;
+    const prefix = (room.houseName || "RE").replace(/\s+/g, "").substring(0, 2).toUpperCase();
+    const tPrefix = (activeCustomerCtx.name || "USER").replace(/\s+/g, "").substring(0, 4).toUpperCase();
+    const mobTail = (activeCustomerCtx.mobile || "000").slice(-3);
+    const genTenantId = `${prefix}-${tPrefix}-${mobTail}`;
+
+    showLoader("Linking Room...");
+    try {
+        await updateDoc(doc(db, "houses", hId, "rooms", rId), sanitizeFirestoreData({
+            occupancyStatus: "Occupied",
+            tenantName: activeCustomerCtx.name,
+            tenantMobile: activeCustomerCtx.mobile,
+            tenantEmail: activeCustomerCtx.email,
+            accessEmail: activeCustomerCtx.email,
+            tenantUniqueId: genTenantId,
+            deposit: dep,
+            depositExpected: dep,
+            paymentStatus: "Pending"
+        }));
+
+        if (activeCustomerCtx.tenantDoc) {
+            await updateDoc(doc(db, "tenants", activeCustomerCtx.tenantDoc.id), {
+                linkedRooms: arrayUnion(sanitizeFirestoreData({
+                    houseId: hId,
+                    roomId: rId,
+                    houseName: room.houseName,
+                    roomNumber: room.roomNumber,
+                    tenantUniqueId: genTenantId
+                }))
+            });
+        }
+
+        await syncAllCrmDatabases(false);
+        activeCustomerCtx.roomRecords = allRoomsCache.filter(r =>
+            !r.isDeleted && (
+                (r.tenantMobile && r.tenantMobile === activeCustomerCtx.mobile) ||
+                (r.tenantEmail && r.tenantEmail.toLowerCase() === (activeCustomerCtx.email || "").toLowerCase())
+            )
+        );
+        renderCustomerFullWorkspace();
+        closeModal("modalLinkUnlinkRoom");
+        hideLoader();
+        showAlert("success", "Room Linked!", `Room ${room.roomNumber} (${room.houseName}) link ho gaya. ID: ${genTenantId}`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Link Error", e.message);
+    }
+};
+
+window.unlinkRoomFromCustomerCrm = async (hId, rId) => {
+    if (!confirm("Is room ko customer se unlink karein? Room wapas Vacant ho jayega.")) return;
+    showLoader("Unlinking Room...");
+    try {
+        const room = allRoomsCache.find(r => r.houseId === hId && r.id === rId);
+        await updateDoc(doc(db, "houses", hId, "rooms", rId), {
+            occupancyStatus: "Vacant",
+            tenantName: "",
+            tenantMobile: "",
+            tenantAlt: "",
+            tenantEmail: "",
+            accessEmail: "",
+            tenantUniqueId: "Unassigned",
+            deposit: 0,
+            depositExpected: 0,
+            paymentStatus: "Pending"
+        });
+
+        if (activeCustomerCtx.tenantDoc && Array.isArray(activeCustomerCtx.tenantDoc.linkedRooms)) {
+            const updatedLinks = activeCustomerCtx.tenantDoc.linkedRooms.filter(lr => (lr.roomId || lr) !== rId);
+            await updateDoc(doc(db, "tenants", activeCustomerCtx.tenantDoc.id), {
+                linkedRooms: updatedLinks
+            });
+        }
+
+        await syncAllCrmDatabases(false);
+        activeCustomerCtx.roomRecords = activeCustomerCtx.roomRecords.filter(r => r.id !== rId);
+        renderCustomerFullWorkspace();
+        closeModal("modalLinkUnlinkRoom");
+        hideLoader();
+        showAlert("success", "Room Unlinked!", `Room ${room?.roomNumber || ""} successfully unlink ho gaya.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+/* ================= COMPLETE ROOM SEARCH & SUGGESTION ================= */
+window.renderCrmRoomSuggestions = () => {
+    const loc = (document.getElementById("sugSearchLoc")?.value || "").toLowerCase().trim();
+    const occ = document.getElementById("sugSearchOcc")?.value || "Vacant";
+    const pType = document.getElementById("sugSearchType")?.value || "";
+    const maxRent = Number(document.getElementById("sugSearchMaxRent")?.value) || 0;
+    const box = document.getElementById("crmRoomSuggestionsList");
+    if (!box) return;
+
+    const matches = allRoomsCache.filter(r => {
+        if (r.isDeleted) return false;
+        if (occ !== "ALL" && r.occupancyStatus !== occ) return false;
+        if (pType && (r.propertyType || "Residential") !== pType) return false;
+        if (maxRent > 0 && Number(r.rentAmount || 0) > maxRent) return false;
+        if (!loc) return true;
+        return `${r.houseName} ${r.houseAddress} ${r.houseCity} ${r.houseState} ${r.housePincode} ${r.roomNumber} ${r.configSize || ""}`.toLowerCase().includes(loc);
+    });
+
+    if (matches.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Is filter mein koi room available nahi hai.</p>`;
+        return;
+    }
+
+    box.innerHTML = matches.slice(0, 16).map(r => {
+        const owner = allOwnersCache.find(o => o.id === r.ownerId) || {};
+        const isVac = r.occupancyStatus === "Vacant";
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2">
+            <div>
+                <div class="flex justify-between items-start gap-2">
+                    <h4 class="font-black text-slate-800 text-xs sm:text-sm">${esc(r.houseName)} — Room ${esc(r.roomNumber)}</h4>
+                    <span class="font-black text-emerald-600 text-xs sm:text-sm shrink-0">₹${r.rentAmount || 0}/mo</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${esc(r.houseAddress || "")} • ${esc(r.houseCity || "")} (${esc(r.housePincode || "N/A")})</p>
+                <p class="text-[10px] font-bold text-indigo-600 mt-1">${esc(r.occupancyStatus)} • ${esc(r.propertyType || "Residential")} (${esc(r.configSize || "Room")}) • Water: ₹${r.waterBillFixed || 0}</p>
+                <p class="text-[10px] text-slate-600">Owner: <strong>${esc(owner.ownerName || "Owner")}</strong> (${esc(owner.mobileNumber || "N/A")})</p>
+            </div>
+            <button type="button" onclick="suggestRoomToActiveCustomer('${esc(r.houseId)}', '${esc(r.id)}')" class="w-full ${isVac ? "bg-emerald-600 hover:bg-emerald-700" : "bg-blue-600 hover:bg-blue-700"} text-white font-bold py-2 rounded-lg text-xs shadow flex items-center justify-center">
+                <i class="fab fa-whatsapp mr-1.5"></i> ${isVac ? "Suggest Room & Auto-Tag" : "Share Room Details & Tag"}
+            </button>
+        </div>`;
+    }).join("");
+};
+
+window.suggestRoomToActiveCustomer = (hId, rId) => {
+    const r = allRoomsCache.find(x => x.houseId === hId && x.id === rId);
+    if (!r || !activeCustomerCtx) return;
+
+    selectedSavedTag = "Room Suggested to Customer";
+    document.getElementById("crmTagNoteInput").value = `Suggested ${r.houseName} Room ${r.roomNumber} (₹${r.rentAmount}/mo, Pin: ${r.housePincode})`;
+    renderPresetTagsUI();
+    closeModal("modalSuggestRoom");
+
+    if (activeCustomerCtx.mobile && activeCustomerCtx.mobile.length === 10) {
+        const msg = encodeURIComponent(`Hello ${activeCustomerCtx.name}, Rent Easy CRM se aapke liye room details:\n🏠 *${r.houseName} - Room ${r.roomNumber}* (${r.occupancyStatus})\n💰 Rent: ₹${r.rentAmount}/month | Water: ₹${r.waterBillFixed || 0}\n📍 ${r.houseAddress}, ${r.houseCity} (${r.housePincode})\nCustomer Care: 8866653002`);
+        window.open(`https://wa.me/91${activeCustomerCtx.mobile}?text=${msg}`, "_blank");
+    }
+    showAlert("success", "Room Suggested!", `${r.houseName} - Room ${r.roomNumber} suggestion note mein add ho gaya hai. Ab Save Tag Entry dabayein.`);
+};
+
+/* ================= COMPLAINTS: VIEW, UPDATE STATUS & RAISE NEW ================= */
+window.renderCustomerComplaints = () => {
+    const ctx = activeCustomerCtx;
+    const box = document.getElementById("customerComplaintsList");
+    if (!ctx || !box) return;
+
+    const filterTerm = (document.getElementById("filterCustomerTicketInput")?.value || "").toLowerCase().trim();
+    const related = allComplaintsCache.filter(c => {
+        const cMob = c.userMobile || c.mobile || "";
+        const cEm = (c.userEmail || c.email || "").toLowerCase();
+        const belongs =
+            (ctx.matchedComplaint && c.id === ctx.matchedComplaint.id) ||
+            (ctx.mobile && cMob === ctx.mobile) ||
+            (ctx.email && cEm === ctx.email.toLowerCase()) ||
+            (ctx.ownerDoc && (c.userUid === ctx.ownerDoc.id || c.userId === ctx.ownerDoc.id || c.ownerId === ctx.ownerDoc.id)) ||
+            (ctx.tenantDoc && (c.userUid === ctx.tenantDoc.id || c.userId === ctx.tenantDoc.id));
+        if (!belongs) return false;
+        if (!filterTerm) return true;
+        return `${c.referenceId || ""} ${c.id} ${c.category || ""} ${c.description || ""}`.toLowerCase().includes(filterTerm);
+    });
+
+    if (related.length === 0) {
+        box.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500 font-semibold">Is customer ki koi complaint record nahi mili. Upar "+ Raise Ticket" se nayi complaint bana sakte hain.</div>`;
+        return;
+    }
+
+    box.innerHTML = related.map(c => {
+        const ref = c.referenceId || c.complaintId || c.id;
+        const currSt = c.status || "Open";
+        const dtDisplay = c.createdDateStr ? `${c.createdDateStr} ${c.createdTimeStr || ""}` : (c.dateStr ? `${c.dateStr} ${c.timeStr || ""}` : (c.createdAt ? new Date(c.createdAt).toLocaleString("en-GB") : ""));
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex flex-wrap justify-between items-start gap-2">
+                <div>
+                    <span class="font-mono text-xs font-black bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded">${esc(ref)}</span>
+                    <span class="font-black text-slate-800 text-xs sm:text-sm ml-1.5">${esc(c.category || c.subject || "Support Ticket")}</span>
+                </div>
+                <span class="text-[11px] font-mono font-bold text-slate-500">${esc(dtDisplay)}</span>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">${esc(c.description || c.message || "No description")}</p>
+            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                <select id="cmpStatus_${esc(c.id)}" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-black text-slate-800">
+                    <option value="Open" ${currSt === "Open" ? "selected" : ""}>🔴 Open</option>
+                    <option value="In Progress" ${currSt === "In Progress" ? "selected" : ""}>🟠 In Progress</option>
+                    <option value="Forward" ${(currSt === "Forward" || currSt === "Forwarded") ? "selected" : ""}>🟡 Forward</option>
+                    <option value="Resolve" ${(currSt === "Resolve" || currSt === "Resolved") ? "selected" : ""}>🔵 Resolve</option>
+                    <option value="Close" ${(currSt === "Close" || currSt === "Closed") ? "selected" : ""}>🟢 Close</option>
+                </select>
+                <input type="text" id="cmpRemark_${esc(c.id)}" value="${esc(c.crmRemark || "")}" placeholder="CRM update remark..." class="flex-1 bg-white border border-slate-300 p-2 rounded-lg text-xs font-medium">
+                <button type="button" onclick="updateCrmComplaintStatus('${esc(c.id)}', '${esc(ref)}')" class="bg-slate-900 hover:bg-orange-600 text-white font-bold px-4 py-2 rounded-lg text-xs shrink-0">
+                    Update
+                </button>
+            </div>
+        </div>`;
+    }).join("");
+};
+
+window.updateCrmComplaintStatus = async (docId, ref) => {
+    const newStatus = document.getElementById(`cmpStatus_${docId}`).value;
+    const remark = document.getElementById(`cmpRemark_${docId}`).value.trim();
+    const dt = getFormattedDateTime();
+
+    showLoader("Updating Complaint Status...");
+    try {
+        await updateDoc(doc(db, "complaints", docId), sanitizeFirestoreData({
+            status: newStatus,
+            crmRemark: remark,
+            updatedAt: dt.iso,
+            updatedDateStr: dt.datePart,
+            updatedTimeStr: dt.timePart,
+            handledByCrmId: activeCrmAgent.uniqueId,
+            handledByCrmName: activeCrmAgent.name
+        }));
+        await syncAllCrmDatabases(false);
+        renderCustomerComplaints();
+        hideLoader();
+        showAlert("success", "Complaint Updated", `Ref ${ref} ka status "${newStatus}" update ho gaya hai.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+window.raiseComplaintFromCrm = async () => {
+    if (!activeCustomerCtx) return;
+    const category = document.getElementById("rcCategory").value;
+    const initStatus = document.getElementById("rcInitialStatus").value || "Open";
+    const desc = document.getElementById("rcDescription").value.trim();
+    if (!desc) return showAlert("error", "Required", "Complaint description likhna mandatory hai.");
+
+    const refId = "CMP-" + Math.floor(100000 + Math.random() * 900000);
+    const dt = getFormattedDateTime();
+    const linkedRm = activeCustomerCtx.roomRecords[0];
+
+    showLoader("Generating Complaint Ticket...");
+    try {
+        await addDoc(collection(db, "complaints"), sanitizeFirestoreData({
+            referenceId: refId,
+            userRole: activeCustomerCtx.role === "owner" ? "owner" : "rental",
+            userType: activeCustomerCtx.role === "owner" ? "Room Owner" : "Rental",
+            userGeneratedId: activeCustomerCtx.uniqueId,
+            userUid: activeCustomerCtx.ownerDoc?.id || activeCustomerCtx.tenantDoc?.id || "",
+            userId: activeCustomerCtx.ownerDoc?.id || activeCustomerCtx.tenantDoc?.id || "",
+            userName: activeCustomerCtx.name,
+            name: activeCustomerCtx.name,
+            userMobile: activeCustomerCtx.mobile,
+            mobile: activeCustomerCtx.mobile,
+            userEmail: activeCustomerCtx.email,
+            email: activeCustomerCtx.email,
+            uniqueId: activeCustomerCtx.uniqueId,
+            houseName: linkedRm?.houseName || "",
+            roomNumber: linkedRm?.roomNumber || "",
+            category,
+            subject: category,
+            description: desc,
+            status: initStatus,
+            customerCare: "8866653002",
+            raisedByCrmId: activeCrmAgent.uniqueId,
+            raisedByCrmName: activeCrmAgent.name,
+            createdAt: dt.iso,
+            createdDateStr: dt.datePart,
+            createdTimeStr: dt.timePart,
+            dateStr: dt.datePart,
+            timeStr: dt.timePart
+        }));
+
+        document.getElementById("rcDescription").value = "";
+        closeModal("modalRaiseComplaint");
+        await syncAllCrmDatabases(false);
+        renderCustomerComplaints();
+        hideLoader();
+        showAlert("success", "Complaint Raised!", `Reference ID: ${refId} generate ho gayi hai. Ab Tag entry save karein.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Error", e.message);
+    }
+};
+
+/* ================= MANDATORY TAGGING SYSTEM ================= */
+window.selectSavedCrmTag = (tagText) => {
+    selectedSavedTag = (selectedSavedTag === tagText) ? "" : tagText;
+    renderPresetTagsUI();
+};
+
+window.scrollToTagBox = () => {
+    document.getElementById("mandatoryTaggingBox")?.scrollIntoView({ behavior: "smooth" });
+};
+
+function updateMandatoryTagUI(isDone) {
+    const topPill = document.getElementById("topTagStatusPill");
+    const stepBadge = document.getElementById("tagStepBadge");
+    const box = document.getElementById("mandatoryTaggingBox");
+
+    if (isDone) {
+        topPill.className = "bg-emerald-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase";
+        topPill.innerHTML = `<i class="fas fa-check-circle mr-1"></i> Tagged &amp; Saved`;
+        stepBadge.className = "bg-emerald-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase";
+        stepBadge.innerText = "Tag Saved";
+        box.classList.remove("border-orange-500");
+        box.classList.add("border-emerald-500");
+    } else {
+        topPill.className = "mandatory-ring bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase";
+        topPill.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i> Tag Mandatory`;
+        stepBadge.className = "bg-red-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase";
+        stepBadge.innerText = "Mandatory Tagging";
+        box.classList.remove("border-emerald-500");
+        box.classList.add("border-orange-500");
+    }
+}
+
+window.saveMandatoryCrmTag = async () => {
+    if (!activeCustomerCtx) return;
+    activeCrmAgent = normalizeAgent(activeCrmAgent);
+    if (!activeCrmAgent) return showAlert("error", "Session Error", "Kripya dubara CRM login karein.");
+
+    const manualTag = document.getElementById("crmManualTagInput").value.trim();
+    const chosenTag = manualTag || selectedSavedTag;
+    const note = document.getElementById("crmTagNoteInput").value.trim();
+
+    if (!chosenTag) {
+        return showAlert("error", "Tag Selection Mandatory!", "Kripya upar diye gaye saved tags mein se ek select karein ya manual tag likhein.");
+    }
+
+    const dt = getFormattedDateTime();
+    showLoader("Saving Tag Entry with Date & Time...");
+    try {
+        const tagPayload = sanitizeFirestoreData({
+            employeeDocId: activeCrmAgent.id,
+            employeeUniqueId: activeCrmAgent.uniqueId,
+            employeeName: activeCrmAgent.name,
+            customerName: activeCustomerCtx.name || "Customer",
+            customerRole: activeCustomerCtx.role === "owner" ? "Room Owner" : "Rental",
+            customerMobile: activeCustomerCtx.mobile || "",
+            customerEmail: activeCustomerCtx.email || "",
+            customerIdentifier: activeCustomerCtx.identifier || activeCustomerCtx.uniqueId || "CUSTOMER",
+            complaintRef: activeCustomerCtx.matchedComplaint?.referenceId || "",
+            tag: chosenTag,
+            isManual: Boolean(manualTag),
+            note: note,
+            dateStr: dt.datePart,
+            timeStr: dt.timePart,
+            createdAt: dt.iso,
+            createdAtMs: dt.ms
+        });
+
+        await addDoc(collection(db, "crm_tags"), tagPayload);
+
+        if (activeCrmAgent.id) {
+            try {
+                await updateDoc(doc(db, "crm_employees", activeCrmAgent.id), sanitizeFirestoreData({
+                    handledCount: increment(1),
+                    lastTag: chosenTag,
+                    lastHandledAt: dt.iso
+                }));
+            } catch (e) {}
+        }
+
+        activeCrmAgent.handledCount = (Number(activeCrmAgent.handledCount) || 0) + 1;
+        sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(activeCrmAgent));
+        document.getElementById("crmHeaderHandledCount").innerText = activeCrmAgent.handledCount;
+
+        activeCustomerCtx.isTaggedInSession = true;
+        updateMandatoryTagUI(true);
+
+        document.getElementById("crmManualTagInput").value = "";
+        document.getElementById("crmTagNoteInput").value = "";
+        selectedSavedTag = "";
+        renderPresetTagsUI();
+
+        await syncAllCrmDatabases(false);
+        renderCustomerTagHistory();
+        hideLoader();
+        showAlert("success", "Tag Saved!", `"${chosenTag}" entry ${dt.datePart} (${dt.timePart}) ke saath save ho gayi.`);
+    } catch (e) {
+        hideLoader();
+        showAlert("error", "Tag Save Error", e.message);
+    }
+};
+
+function renderCustomerTagHistory() {
+    const ctx = activeCustomerCtx;
+    const list = document.getElementById("customerTagHistoryList");
+    if (!ctx || !list) return;
+
+    const logs = allTagLogsCache.filter(l =>
+        (ctx.mobile && l.customerMobile === ctx.mobile) ||
+        (ctx.email && (l.customerEmail || "").toLowerCase() === ctx.email.toLowerCase()) ||
+        l.customerIdentifier === ctx.identifier
+    );
+
+    if (logs.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Is customer par abhi koi purani tag entry nahi hai.</p>`;
+        return;
+    }
+
+    list.innerHTML = logs.map(l => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs flex flex-col sm:flex-row justify-between sm:items-center gap-1">
+            <div>
+                <span class="bg-orange-600 text-white font-black px-2 py-0.5 rounded text-[11px]">${esc(l.tag || "Tag")}</span>
+                <span class="text-slate-700 font-bold ml-1.5">by ${esc(l.employeeName || "Agent")} (${esc(l.employeeUniqueId || "")})</span>
+                ${l.note ? `<p class="text-slate-500 mt-1">${esc(l.note)}</p>` : ""}
+            </div>
+            <span class="font-mono font-bold text-slate-600 text-[11px] shrink-0">${esc(l.dateStr || "")} • ${esc(l.timeStr || "")}</span>
+        </div>
+    `).join("");
+}
+
+window.attemptCloseCustomerWorkspace = () => {
+    if (activeCustomerCtx && !activeCustomerCtx.isTaggedInSession) {
+        scrollToTagBox();
+        return showAlert("error", "Tagging Mandatory Hai!", "Profile close karne se pehle saved ya manual tag select karke aaj ki Date & Time ke saath entry save karein.");
+    }
+    activeCustomerCtx = null;
+    document.getElementById("crmCustomerWorkspace").classList.add("hidden");
+    document.getElementById("topCustomerQuickControls").classList.add("hidden");
+    document.getElementById("crmIdleQueueView").classList.remove("hidden");
+};
+
+/* ================= AUTO-RESTORE CRM SESSION ON REFRESH ================= */
+(async function restoreSession() {
+    const saved = sessionStorage.getItem("rentEasyCrmAgent") || localStorage.getItem("rentEasyCrmVerifiedAgent");
+    if (saved) {
+        try {
+            const parsed = normalizeAgent(JSON.parse(saved));
+            if (!parsed || !parsed.uniqueId) return;
+            activeCrmAgent = parsed;
+            sessionStorage.setItem("rentEasyCrmAgent", JSON.stringify(parsed));
+            if (!localStorage.getItem("rentEasyCrmVerifiedAgent")) {
+                grantDialerLoginSession(parsed);
+            }
+            showLoader("Restoring CRM Session...");
+            await ensureCrmFirebaseSession();
+            await bootCrmWorkspace();
+            hideLoader();
+        } catch (e) {
+            hideLoader();
+        }
+    }
+})();
+</script>
+</body>
+</html>
