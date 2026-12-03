@@ -260,7 +260,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-// Inherit real authenticated CRM session across tabs without anonymous login
 await setPersistence(auth, browserLocalPersistence);
 
 /* ================= DIALER & WEBRTC STATE ================= */
@@ -305,8 +304,8 @@ function playSingleRingBurst() {
 
         osc1.type = 'sine';
         osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(523.25, now); // C5
-        osc2.frequency.setValueAtTime(659.25, now); // E5
+        osc1.frequency.setValueAtTime(523.25, now);
+        osc2.frequency.setValueAtTime(659.25, now);
 
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.exponentialRampToValueAtTime(0.18, now + 0.05);
@@ -372,13 +371,11 @@ async function verifyCrmAccessAndBoot() {
     try {
         await auth.authStateReady();
 
-        // Must be signed in via real Firebase Auth from crm-2.html (never anonymous)
         if (!auth.currentUser || auth.currentUser.isAnonymous) {
             hideLoader();
             return lockDialer('Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle <strong>crm-2.html</strong> par apni Email aur Unique ID se login karein, uske baad hi Call Dialer open hoga.');
         }
 
-        // Verify employee profile directly by authenticated UID
         const empSnap = await getDoc(doc(db, 'crm_employees', auth.currentUser.uid));
         if (!empSnap.exists()) {
             hideLoader();
@@ -409,7 +406,6 @@ async function verifyCrmAccessAndBoot() {
             return lockDialer('CRM Employee Unique ID mismatch. Kripya CRM desk se dubara Dialer open karein.');
         }
 
-        // Verify active CRM login flag in call_agents
         const agentDocSnap = await getDoc(doc(db, 'call_agents', targetAgentId));
         if (!agentDocSnap.exists() || agentDocSnap.data().crmLoggedIn !== true) {
             hideLoader();
@@ -450,7 +446,6 @@ async function verifyCrmAccessAndBoot() {
 function attachRealtimeWatchers() {
     if (!verifiedAgent) return;
 
-    // A1. Watch if Mini Admin disables this employee in crm_employees/{uid}
     if (unsubEmployeeDoc) unsubEmployeeDoc();
     unsubEmployeeDoc = onSnapshot(doc(db, 'crm_employees', verifiedAgent.uid), (snap) => {
         if (!snap.exists() || snap.data().isActive === false) {
@@ -458,7 +453,6 @@ function attachRealtimeWatchers() {
         }
     });
 
-    // A2. Watch if Agent logs out from crm-2.html -> immediately lock dialer!
     if (unsubAgentSecurity) unsubAgentSecurity();
     unsubAgentSecurity = onSnapshot(doc(db, 'call_agents', verifiedAgent.uniqueId), (snap) => {
         if (!snap.exists() || snap.data().crmLoggedIn !== true) {
@@ -466,7 +460,7 @@ function attachRealtimeWatchers() {
         }
     });
 
-    // B. Watch incoming ringing calls targeted to this agent
+    // Watch incoming ringing calls targeted to this agent
     if (unsubIncomingCalls) unsubIncomingCalls();
     const qInc = query(
         collection(db, 'call_sessions'),
@@ -475,7 +469,7 @@ function attachRealtimeWatchers() {
     );
     unsubIncomingCalls = onSnapshot(qInc, (snap) => {
         if (!isDialerOnline || activeConnectedCall) {
-            hideIncomingCallPopup();
+            hideIncomingCallPopup(false);
             return;
         }
         let foundCall = null;
@@ -489,18 +483,17 @@ function attachRealtimeWatchers() {
         if (foundCall) {
             showIncomingCallPopup(foundCall);
         } else {
-            hideIncomingCallPopup();
+            hideIncomingCallPopup(true);
         }
     });
 
-    // C. Watch live online team agents
     if (unsubTeamAgents) unsubTeamAgents();
     unsubTeamAgents = onSnapshot(collection(db, 'call_agents'), (snap) => {
         const nowMs = Date.now();
         const onlineList = [];
         snap.forEach(d => {
             const ag = d.data();
-            const fresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 45000;
+            const fresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 50000;
             if (ag.crmLoggedIn && fresh && ag.status && ag.status !== 'offline') {
                 onlineList.push(ag);
             }
@@ -508,7 +501,6 @@ function attachRealtimeWatchers() {
         renderLiveTeamAgents(onlineList);
     });
 
-    // D. Watch this agent's recent handled calls
     if (unsubMyCallLogs) unsubMyCallLogs();
     const qLogs = query(collection(db, 'crm_call_history'), where('agentUniqueId', '==', verifiedAgent.uniqueId));
     unsubMyCallLogs = onSnapshot(qLogs, (snap) => {
@@ -597,7 +589,7 @@ async function goDialerOnline() {
 
 async function goDialerOffline(updateFirestore = true) {
     isDialerOnline = false;
-    hideIncomingCallPopup();
+    hideIncomingCallPopup(false);
 
     if (heartbeatTimer) {
         clearInterval(heartbeatTimer);
@@ -663,9 +655,20 @@ window.addEventListener('beforeunload', () => {
 });
 
 /* ================= 4. INCOMING CALL POPUP & 4.5s COUNTDOWN ================= */
-function showIncomingCallPopup(callObj) {
+async function showIncomingCallPopup(callObj) {
     if (incomingRingingCall && incomingRingingCall.callId === callObj.callId) return;
     incomingRingingCall = callObj;
+
+    // Agent marks its own call_agents doc as "ringing" using its verified CRM session
+    if (verifiedAgent && auth.currentUser) {
+        try {
+            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                status: 'ringing',
+                currentCallId: callObj.callId,
+                lastHeartbeat: Date.now()
+            });
+        } catch (e) {}
+    }
 
     document.getElementById('incCallerRoleBadge').innerText = (callObj.callerRole || 'GUEST').toUpperCase();
     document.getElementById('incCallerName').innerText = callObj.callerName || 'Customer';
@@ -693,7 +696,8 @@ function showIncomingCallPopup(callObj) {
     }, 100);
 }
 
-function hideIncomingCallPopup() {
+async function hideIncomingCallPopup(resetToAvailable = true) {
+    const hadCall = Boolean(incomingRingingCall);
     incomingRingingCall = null;
     stopIncomingRingtone();
     if (incomingRingProgressTimer) {
@@ -701,18 +705,27 @@ function hideIncomingCallPopup() {
         incomingRingProgressTimer = null;
     }
     document.getElementById('incomingCallModal').classList.add('hidden');
+
+    if (hadCall && resetToAvailable && isDialerOnline && !activeConnectedCall && verifiedAgent && auth.currentUser) {
+        try {
+            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                status: 'available',
+                currentCallId: '',
+                lastHeartbeat: Date.now()
+            });
+        } catch (e) {}
+    }
 }
 
 window.rejectIncomingCall = async () => {
     const callObj = incomingRingingCall;
-    hideIncomingCallPopup();
+    await hideIncomingCallPopup(true);
     if (!callObj || !verifiedAgent) return;
 
     try {
-        await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-            status: isDialerOnline ? 'available' : 'offline',
-            currentCallId: '',
-            lastHeartbeat: Date.now()
+        await updateDoc(doc(db, 'call_sessions', callObj.callId), {
+            status: 'skipped',
+            targetAgentId: ''
         });
     } catch (e) {}
 };
@@ -721,7 +734,7 @@ window.acceptIncomingCall = async () => {
     const callObj = incomingRingingCall;
     if (!callObj || !verifiedAgent || !agentPeer || !agentLocalStream) return;
 
-    hideIncomingCallPopup();
+    await hideIncomingCallPopup(false);
     activeConnectedCall = callObj;
     isAgentMuted = false;
     document.getElementById('agentMuteIcon').className = 'fas fa-microphone';
