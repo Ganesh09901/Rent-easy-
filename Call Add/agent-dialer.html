@@ -86,7 +86,7 @@
                 <a href="crm-2.html" target="RentEasyCrmWindow" class="bg-orange-600 hover:bg-orange-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow flex items-center gap-1.5 transition">
                     <i class="fas fa-desktop"></i> <span>CRM Desk</span>
                 </a>
-                <button type="button" onclick="testSpeakerAndRingtone()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Test Ringtone Sound">
+                <button type="button" onclick="testSpeakerAndRingtone()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Test Ringtone & IVR">
                     <i class="fas fa-bell"></i> <span class="hidden sm:inline">Test Ring</span>
                 </button>
             </div>
@@ -124,16 +124,16 @@
                 </div>
 
                 <div class="mt-4 pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span><i class="fas fa-bolt text-amber-400 mr-1"></i>Sequential Ring: <strong>4.5 sec</strong> per available agent</span>
+                    <span><i class="fas fa-clock text-amber-400 mr-1"></i>Ring Duration: <strong>3 Min</strong> per agent • <strong>5-Day</strong> Recording</span>
                     <span id="dialerPeerIdLabel" class="font-mono text-slate-500">Line: Disconnected</span>
                 </div>
             </div>
 
-            <!-- GOOGLE MEET STYLE ACTIVE CALL WORKSPACE -->
+            <!-- GOOGLE MEET STYLE ACTIVE CALL WORKSPACE (AGENT CANNOT CUT CALL DIRECTLY) -->
             <div id="activeCallConsoleCard" class="hidden bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-500 rounded-3xl p-6 shadow-2xl text-center space-y-4">
                 <div class="flex items-center justify-between text-xs">
                     <span class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black px-3 py-1 rounded-full flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> LIVE AUDIO CALL
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> LIVE AUDIO &amp; REC
                     </span>
                     <span id="activeCallDuration" class="font-mono text-base font-black text-amber-300 bg-slate-800 px-3 py-1 rounded-xl border border-slate-700">00:00</span>
                 </div>
@@ -160,14 +160,22 @@
                     </button>
                 </div>
 
-                <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
-                <div class="pt-3 border-t border-slate-800 flex items-center justify-center gap-5">
-                    <button type="button" id="btnAgentMute" onclick="toggleAgentMicMute()" class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg" title="Mute / Unmute Mic">
-                        <i id="agentMuteIcon" class="fas fa-microphone"></i>
-                    </button>
-                    <button type="button" onclick="endActiveAgentCall()" class="w-16 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white text-xl flex items-center justify-center transition shadow-lg" title="End Call">
-                        <i class="fas fa-phone-slash"></i>
-                    </button>
+                <!-- Active Call Controls: ONLY Mute + IVR Call Transfer (NO Direct Cut Button for Agent) -->
+                <div class="pt-4 border-t border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" id="btnAgentMute" onclick="toggleAgentMicMute()" class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg">
+                            <i id="agentMuteIcon" class="fas fa-microphone"></i>
+                            <span id="agentMuteText">Mute Mic</span>
+                        </button>
+
+                        <button type="button" id="btnIvrTransferActive" onclick="triggerIvrCallTransferAndEnd('active_transfer')" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/50 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg">
+                            <i class="fas fa-share-nodes"></i>
+                            <span>Call Transfer (IVR)</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        <i class="fas fa-lock text-amber-400 mr-1"></i>Agent call direct cut nahi kar sakta — IVR Transfer dabane par <em>"Humein call karne ke liye dhanyavaad"</em> bajega aur call auto-cut hogi.
+                    </p>
                 </div>
             </div>
 
@@ -178,12 +186,12 @@
                 </div>
                 <h3 class="text-base font-black text-slate-200">Waiting for Customer Support Calls</h3>
                 <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                    Jab koi customer Complaint Website par <strong>Live Call</strong> click karega, toh available agents ko ek-ek karke <strong>4.5 second</strong> ring jayegi. Pick karte hi customer ki account details CRM par open ho jayengi.
+                    Customer call karne par unhe IVR sunayi dega: <em>"Rent Easy mein aapka call connect kiya ja raha hai, kripya call par bane rahein"</em> aur available agent ko <strong>3 minute</strong> tak ring jayegi.
                 </p>
             </div>
         </div>
 
-        <!-- RIGHT SIDEBAR: ONLINE TEAM STATUS & TODAY'S CALL LOGS -->
+        <!-- RIGHT SIDEBAR: ONLINE TEAM STATUS & 5-DAY CALL LOGS -->
         <div class="lg:col-span-5 space-y-4">
             <!-- Live Online CRM Agents Box -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
@@ -196,31 +204,32 @@
                 <div id="liveTeamAgentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
             </div>
 
-            <!-- Recent Handled Calls Log -->
+            <!-- Recent Handled Calls Log (Auto-Deletes after 5 Days) -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
-                <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center justify-between mb-1">
                     <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">
-                        <i class="fas fa-history text-orange-400 mr-1.5"></i> My Recent Calls
+                        <i class="fas fa-history text-orange-400 mr-1.5"></i> My Call History (5-Day Auto-Delete)
                     </h3>
                     <span id="myHandledCallsCount" class="text-[11px] font-bold text-slate-400">0 Calls</span>
                 </div>
+                <p class="text-[10px] text-slate-500 mb-3">Call history &amp; recordings 5 din baad permanent delete ho jaati hain</p>
                 <div id="agentRecentCallsList" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
         </div>
     </main>
 </div>
 
-<!-- ================= INCOMING CALL POPUP MODAL (4.5-SECOND AUTO-TRANSFER RING) ================= -->
+<!-- ================= INCOMING CALL POPUP MODAL (3-MINUTE RING + IVR NOT RESPONSE TRANSFER) ================= -->
 <div id="incomingCallModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99995;">
     <div class="bg-slate-900 border-2 border-orange-500 rounded-3xl p-6 w-full max-w-sm modal-content shadow-2xl text-center">
         <div class="flex items-center justify-between text-[11px] font-black text-orange-400 mb-3">
             <span class="uppercase tracking-wider"><i class="fas fa-bell animate-bounce mr-1"></i> Incoming Support Call</span>
-            <span id="incomingCountdownText" class="bg-orange-500/20 border border-orange-500/40 px-2.5 py-0.5 rounded-full font-mono">4.5s</span>
+            <span id="incomingCountdownText" class="bg-orange-500/20 border border-orange-500/40 px-2.5 py-0.5 rounded-full font-mono">03:00</span>
         </div>
 
-        <!-- 4.5 Second Countdown Progress Bar -->
+        <!-- 3-Minute (180s) Countdown Progress Bar -->
         <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
-            <div id="incomingProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-orange-500 transition-all duration-100" style="width: 100%;"></div>
+            <div id="incomingProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-orange-500 transition-all duration-200" style="width: 100%;"></div>
         </div>
 
         <div class="w-20 h-20 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center mx-auto mb-3 text-3xl shadow-xl incoming-ring-pulse">
@@ -233,20 +242,21 @@
         <p id="incCallerUnit" class="text-xs text-slate-400 mt-1 truncate">🏠 --</p>
 
         <div class="mt-6 grid grid-cols-2 gap-3">
-            <button type="button" onclick="rejectIncomingCall()" class="bg-red-600 hover:bg-red-700 text-white font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 transition">
-                <i class="fas fa-phone-slash"></i> Skip / Reject
+            <button type="button" onclick="triggerIvrNotResponseTransfer()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3.5 px-2 rounded-2xl text-xs shadow-lg flex items-center justify-center gap-1.5 transition">
+                <i class="fas fa-share-nodes"></i> IVR Transfer / Not Response
             </button>
-            <button type="button" onclick="acceptIncomingCall()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 transition">
+            <button type="button" onclick="acceptIncomingCall()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 px-2 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 transition">
                 <i class="fas fa-phone"></i> Answer Call
             </button>
         </div>
+        <p class="text-[10px] text-slate-400 mt-2.5">3 min tak ring jayegi, phir next free agent ko transfer hogi</p>
     </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -262,7 +272,11 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 await setPersistence(auth, browserLocalPersistence);
 
-/* ================= DIALER & WEBRTC STATE ================= */
+/* ================= RETENTION & RING CONSTANTS ================= */
+const RING_TIMEOUT_MS = 3 * 60 * 1000;                  // 3 Minutes (180 seconds) per agent
+const FIVE_DAYS_TTL_MS = 5 * 24 * 60 * 60 * 1000;       // 5 Days auto-delete for call history & recordings
+
+/* ================= DIALER, WEBRTC & RECORDER STATE ================= */
 let verifiedAgent = null;
 let isDialerOnline = false;
 let agentPeer = null;
@@ -271,11 +285,18 @@ let activeMediaCall = null;
 let activeConnectedCall = null;
 let incomingRingingCall = null;
 
+// 2-Way Call Recording State
+let recordingAudioCtx = null;
+let mediaRecorderInstance = null;
+let recordedAudioChunks = [];
+let isRecordingActive = false;
+
 let heartbeatTimer = null;
 let incomingRingProgressTimer = null;
 let activeCallSeconds = 0;
 let activeCallDurationTimer = null;
 let isAgentMuted = false;
+let isIvrEndingInProgress = false;
 
 let unsubEmployeeDoc = null;
 let unsubAgentSecurity = null;
@@ -284,9 +305,33 @@ let unsubActiveCallDoc = null;
 let unsubTeamAgents = null;
 let unsubMyCallLogs = null;
 
-/* ================= BUILT-IN WEB AUDIO RINGTONE ENGINE ================= */
+/* ================= HINDI IVR SPEECH & RINGTONE ENGINE ================= */
 let ringtoneAudioCtx = null;
 let ringtoneLoopTimer = null;
+
+function speakHindiIvr(text, onDoneCb) {
+    try {
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = "hi-IN";
+            utter.rate = 0.96;
+            utter.pitch = 1.0;
+            let finished = false;
+            const finishOnce = () => {
+                if (finished) return;
+                finished = true;
+                if (onDoneCb) onDoneCb();
+            };
+            utter.onend = finishOnce;
+            utter.onerror = finishOnce;
+            window.speechSynthesis.speak(utter);
+            setTimeout(finishOnce, 4200);
+            return;
+        }
+    } catch (e) {}
+    if (onDoneCb) setTimeout(onDoneCb, 2500);
+}
 
 function playSingleRingBurst() {
     try {
@@ -294,7 +339,7 @@ function playSingleRingBurst() {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             ringtoneAudioCtx = new AudioCtx();
         }
-        if (ringtoneAudioCtx.state === 'suspended') {
+        if (ringtoneAudioCtx.state === "suspended") {
             ringtoneAudioCtx.resume();
         }
         const now = ringtoneAudioCtx.currentTime;
@@ -302,8 +347,8 @@ function playSingleRingBurst() {
         const osc2 = ringtoneAudioCtx.createOscillator();
         const gain = ringtoneAudioCtx.createGain();
 
-        osc1.type = 'sine';
-        osc2.type = 'sine';
+        osc1.type = "sine";
+        osc2.type = "sine";
         osc1.frequency.setValueAtTime(523.25, now);
         osc2.frequency.setValueAtTime(659.25, now);
 
@@ -325,7 +370,7 @@ function playSingleRingBurst() {
 function startIncomingRingtone() {
     stopIncomingRingtone();
     playSingleRingBurst();
-    ringtoneLoopTimer = setInterval(playSingleRingBurst, 1400);
+    ringtoneLoopTimer = setInterval(playSingleRingBurst, 1500);
 }
 
 function stopIncomingRingtone() {
@@ -337,135 +382,268 @@ function stopIncomingRingtone() {
 
 window.testSpeakerAndRingtone = () => {
     playSingleRingBurst();
+    speakHindiIvr("Rent Easy mein aapka call connect kiya ja raha hai, kripya call par bane rahein.");
 };
+
+/* ================= 5-DAY AUTO-DELETE ENGINE FOR CALL HISTORY & RECORDINGS ================= */
+async function cleanupExpiredCallData() {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    const nowMs = Date.now();
+
+    // 1. Delete Call History older than 5 days
+    try {
+        const histSnap = await getDocs(collection(db, "crm_call_history"));
+        const delHist = [];
+        histSnap.forEach(d => {
+            const h = d.data();
+            const endedMs = Number(h.endedAtMs) || (h.createdAt ? new Date(h.createdAt).getTime() : 0);
+            if (endedMs > 0 && (nowMs - endedMs) >= FIVE_DAYS_TTL_MS) {
+                delHist.push(deleteDoc(doc(db, "crm_call_history", d.id)).catch(() => {}));
+            }
+        });
+        if (delHist.length > 0) await Promise.all(delHist);
+    } catch (e) {}
+
+    // 2. Delete Call Recordings older than 5 days
+    try {
+        const recSnap = await getDocs(collection(db, "crm_call_recordings"));
+        const delRec = [];
+        recSnap.forEach(d => {
+            const r = d.data();
+            const recMs = Number(r.recordedAtMs) || (r.createdAt ? new Date(r.createdAt).getTime() : 0);
+            if (recMs > 0 && (nowMs - recMs) >= FIVE_DAYS_TTL_MS) {
+                delRec.push(deleteDoc(doc(db, "crm_call_recordings", d.id)).catch(() => {}));
+            }
+        });
+        if (delRec.length > 0) await Promise.all(delRec);
+    } catch (e) {}
+}
+
+setInterval(() => {
+    if (auth.currentUser && !auth.currentUser.isAnonymous) {
+        cleanupExpiredCallData();
+    }
+}, 5 * 60 * 1000);
+
+/* ================= 2-WAY CALL AUDIO RECORDER ================= */
+function startTwoWayCallRecording(localStream, remoteStream) {
+    stopTwoWayCallRecording();
+    recordedAudioChunks = [];
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        recordingAudioCtx = new AudioCtx();
+        const dest = recordingAudioCtx.createMediaStreamDestination();
+
+        if (localStream && localStream.getAudioTracks().length > 0) {
+            const localSrc = recordingAudioCtx.createMediaStreamSource(localStream);
+            localSrc.connect(dest);
+        }
+        if (remoteStream && remoteStream.getAudioTracks().length > 0) {
+            const remoteSrc = recordingAudioCtx.createMediaStreamSource(remoteStream);
+            remoteSrc.connect(dest);
+        }
+
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+
+        mediaRecorderInstance = mimeType
+            ? new MediaRecorder(dest.stream, { mimeType, audioBitsPerSecond: 16000 })
+            : new MediaRecorder(dest.stream);
+
+        mediaRecorderInstance.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+                recordedAudioChunks.push(ev.data);
+            }
+        };
+        mediaRecorderInstance.start(1000);
+        isRecordingActive = true;
+    } catch (e) {
+        console.warn("Recording start note:", e);
+        isRecordingActive = false;
+    }
+}
+
+function stopTwoWayCallRecording() {
+    return new Promise((resolve) => {
+        if (!mediaRecorderInstance || !isRecordingActive) {
+            if (recordingAudioCtx) {
+                try { recordingAudioCtx.close(); } catch (e) {}
+                recordingAudioCtx = null;
+            }
+            isRecordingActive = false;
+            return resolve("");
+        }
+
+        const recorder = mediaRecorderInstance;
+        mediaRecorderInstance = null;
+        isRecordingActive = false;
+
+        recorder.onstop = () => {
+            try {
+                const blob = new Blob(recordedAudioChunks, { type: recorder.mimeType || "audio/webm" });
+                recordedAudioChunks = [];
+                if (recordingAudioCtx) {
+                    try { recordingAudioCtx.close(); } catch (e) {}
+                    recordingAudioCtx = null;
+                }
+                // Guard Firestore 1MB document limit (~720KB max base64)
+                if (blob.size === 0 || blob.size > 700000) {
+                    return resolve("");
+                }
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : "");
+                reader.onerror = () => resolve("");
+                reader.readAsDataURL(blob);
+            } catch (e) {
+                resolve("");
+            }
+        };
+
+        try {
+            recorder.stop();
+        } catch (e) {
+            resolve("");
+        }
+    });
+}
 
 /* ================= HELPERS ================= */
 function esc(str) {
-    if (str === null || str === undefined) return '';
+    if (str === null || str === undefined) return "";
     return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
-function showLoader(txt = 'Loading...') {
-    document.getElementById('loaderText').innerText = txt;
-    document.getElementById('globalLoader').classList.remove('hidden');
+function showLoader(txt = "Loading...") {
+    document.getElementById("loaderText").innerText = txt;
+    document.getElementById("globalLoader").classList.remove("hidden");
 }
 function hideLoader() {
-    document.getElementById('globalLoader').classList.add('hidden');
+    document.getElementById("globalLoader").classList.add("hidden");
+}
+
+function formatRemainingDays(msLeft) {
+    if (msLeft <= 0) return "Expiring";
+    const totalHrs = Math.floor(msLeft / (1000 * 60 * 60));
+    const days = Math.floor(totalHrs / 24);
+    const hrs = totalHrs % 24;
+    return days > 0 ? `${days}d ${hrs}h left` : `${hrs}h left`;
 }
 
 function lockDialer(reason) {
     goDialerOffline(false);
-    document.getElementById('dialerMainApp').classList.add('hidden');
-    document.getElementById('lockReasonText').innerHTML = reason;
-    document.getElementById('dialerLockedScreen').classList.remove('hidden');
+    document.getElementById("dialerMainApp").classList.add("hidden");
+    document.getElementById("lockReasonText").innerHTML = reason;
+    document.getElementById("dialerLockedScreen").classList.remove("hidden");
 }
 
 /* ================= 1. VERIFY REAL AUTHENTICATED CRM LOGIN GATE (NO ANONYMOUS AUTH) ================= */
 async function verifyCrmAccessAndBoot() {
-    showLoader('Verifying Authenticated CRM Login...');
+    showLoader("Verifying Authenticated CRM Login...");
     try {
         await auth.authStateReady();
 
         if (!auth.currentUser || auth.currentUser.isAnonymous) {
             hideLoader();
-            return lockDialer('Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle <strong>crm-2.html</strong> par apni Email aur Unique ID se login karein, uske baad hi Call Dialer open hoga.');
+            return lockDialer("Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle <strong>crm-2.html</strong> par apni Email aur Unique ID se login karein, uske baad hi Call Dialer open hoga.");
         }
 
-        const empSnap = await getDoc(doc(db, 'crm_employees', auth.currentUser.uid));
+        const empSnap = await getDoc(doc(db, "crm_employees", auth.currentUser.uid));
         if (!empSnap.exists()) {
             hideLoader();
-            return lockDialer('Is account ke liye CRM Employee profile nahi mila. Mini Admin se apni ID verify karein.');
+            return lockDialer("Is account ke liye CRM Employee profile nahi mila. Mini Admin se apni ID verify karein.");
         }
 
         const empRecord = { id: empSnap.id, uid: auth.currentUser.uid, ...empSnap.data() };
         if (empRecord.isActive === false) {
             hideLoader();
-            return lockDialer('Aapki CRM Employee ID Mini Admin dwara disable kar di gayi hai.');
+            return lockDialer("Aapki CRM Employee ID Mini Admin dwara disable kar di gayi hai.");
         }
 
         const params = new URLSearchParams(window.location.search);
-        const paramAgentId = (params.get('agentId') || '').trim().toUpperCase();
-        const paramToken = (params.get('token') || '').trim();
+        const paramAgentId = (params.get("agentId") || "").trim().toUpperCase();
+        const paramToken = (params.get("token") || "").trim();
 
         let localAgent = null;
-        const rawStored = localStorage.getItem('rentEasyCrmVerifiedAgent');
+        const rawStored = localStorage.getItem("rentEasyCrmVerifiedAgent");
         if (rawStored) {
             try { localAgent = JSON.parse(rawStored); } catch (e) {}
         }
 
-        const targetAgentId = (empRecord.uniqueId || paramAgentId || localAgent?.uniqueId || '').trim().toUpperCase();
-        const targetToken = paramToken || (localAgent?.crmLoginToken || '');
+        const targetAgentId = (empRecord.uniqueId || paramAgentId || localAgent?.uniqueId || "").trim().toUpperCase();
+        const targetToken = paramToken || (localAgent?.crmLoginToken || "");
 
         if (!targetAgentId || (paramAgentId && paramAgentId !== targetAgentId)) {
             hideLoader();
-            return lockDialer('CRM Employee Unique ID mismatch. Kripya CRM desk se dubara Dialer open karein.');
+            return lockDialer("CRM Employee Unique ID mismatch. Kripya CRM desk se dubara Dialer open karein.");
         }
 
-        const agentDocSnap = await getDoc(doc(db, 'call_agents', targetAgentId));
+        const agentDocSnap = await getDoc(doc(db, "call_agents", targetAgentId));
         if (!agentDocSnap.exists() || agentDocSnap.data().crmLoggedIn !== true) {
             hideLoader();
-            return lockDialer('CRM session active nahi mila. Kripya pehle <strong>crm-2.html</strong> par login karein.');
+            return lockDialer("CRM session active nahi mila. Kripya pehle <strong>crm-2.html</strong> par login karein.");
         }
 
         const liveDoc = agentDocSnap.data();
         if (targetToken && liveDoc.crmLoginToken && liveDoc.crmLoginToken !== targetToken) {
             hideLoader();
-            return lockDialer('CRM login session expire ho gaya hai. Kripya dubara CRM login karein.');
+            return lockDialer("CRM login session expire ho gaya hai. Kripya dubara CRM login karein.");
         }
 
         verifiedAgent = {
             uid: auth.currentUser.uid,
             uniqueId: targetAgentId,
-            name: empRecord.name || empRecord.empName || liveDoc.agentName || 'CRM Agent',
-            email: empRecord.email || auth.currentUser.email || liveDoc.agentEmail || '',
-            mobile: empRecord.mobile || liveDoc.agentMobile || '',
+            name: empRecord.name || empRecord.empName || liveDoc.agentName || "CRM Agent",
+            email: empRecord.email || auth.currentUser.email || liveDoc.agentEmail || "",
+            mobile: empRecord.mobile || liveDoc.agentMobile || "",
             crmLoginToken: liveDoc.crmLoginToken || targetToken
         };
 
-        document.getElementById('dialerAgentName').innerText = verifiedAgent.name;
-        document.getElementById('dialerAgentBadgeId').innerText = verifiedAgent.uniqueId;
-        document.getElementById('dialerAgentSub').innerText = `${verifiedAgent.name} (${verifiedAgent.uniqueId}) • Verified Auth`;
+        document.getElementById("dialerAgentName").innerText = verifiedAgent.name;
+        document.getElementById("dialerAgentBadgeId").innerText = verifiedAgent.uniqueId;
+        document.getElementById("dialerAgentSub").innerText = `${verifiedAgent.name} (${verifiedAgent.uniqueId}) • Verified Auth`;
 
-        document.getElementById('dialerLockedScreen').classList.add('hidden');
-        document.getElementById('dialerMainApp').classList.remove('hidden');
+        await cleanupExpiredCallData();
+
+        document.getElementById("dialerLockedScreen").classList.add("hidden");
+        document.getElementById("dialerMainApp").classList.remove("hidden");
 
         attachRealtimeWatchers();
         hideLoader();
     } catch (e) {
         hideLoader();
-        lockDialer('Verification error: ' + esc(e.message));
+        lockDialer("Verification error: " + esc(e.message));
     }
 }
 
-/* ================= 2. REALTIME WATCHERS (CRM LOCK + INCOMING CALLS + TEAM) ================= */
+/* ================= 2. REALTIME WATCHERS (CRM LOCK + INCOMING CALLS + TEAM + 5-DAY LOGS) ================= */
 function attachRealtimeWatchers() {
     if (!verifiedAgent) return;
 
     if (unsubEmployeeDoc) unsubEmployeeDoc();
-    unsubEmployeeDoc = onSnapshot(doc(db, 'crm_employees', verifiedAgent.uid), (snap) => {
+    unsubEmployeeDoc = onSnapshot(doc(db, "crm_employees", verifiedAgent.uid), (snap) => {
         if (!snap.exists() || snap.data().isActive === false) {
-            lockDialer('Aapki CRM ID Mini Admin dwara disable kar di gayi hai, isliye Call Dialer lock ho gaya hai.');
+            lockDialer("Aapki CRM ID Mini Admin dwara disable kar di gayi hai, isliye Call Dialer lock ho gaya hai.");
         }
     });
 
     if (unsubAgentSecurity) unsubAgentSecurity();
-    unsubAgentSecurity = onSnapshot(doc(db, 'call_agents', verifiedAgent.uniqueId), (snap) => {
+    unsubAgentSecurity = onSnapshot(doc(db, "call_agents", verifiedAgent.uniqueId), (snap) => {
         if (!snap.exists() || snap.data().crmLoggedIn !== true) {
-            lockDialer('Aapne CRM portal se Logout kar diya hai, isliye Call Dialer lock ho gaya hai. Dubara calls lene ke liye CRM login karein.');
+            lockDialer("Aapne CRM portal se Logout kar diya hai, isliye Call Dialer lock ho gaya hai. Dubara calls lene ke liye CRM login karein.");
         }
     });
 
-    // Watch incoming ringing calls targeted to this agent
     if (unsubIncomingCalls) unsubIncomingCalls();
     const qInc = query(
-        collection(db, 'call_sessions'),
-        where('targetAgentId', '==', verifiedAgent.uniqueId),
-        where('status', '==', 'ringing')
+        collection(db, "call_sessions"),
+        where("targetAgentId", "==", verifiedAgent.uniqueId),
+        where("status", "==", "ringing")
     );
     unsubIncomingCalls = onSnapshot(qInc, (snap) => {
         if (!isDialerOnline || activeConnectedCall) {
@@ -488,13 +666,13 @@ function attachRealtimeWatchers() {
     });
 
     if (unsubTeamAgents) unsubTeamAgents();
-    unsubTeamAgents = onSnapshot(collection(db, 'call_agents'), (snap) => {
+    unsubTeamAgents = onSnapshot(collection(db, "call_agents"), (snap) => {
         const nowMs = Date.now();
         const onlineList = [];
         snap.forEach(d => {
             const ag = d.data();
             const fresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 50000;
-            if (ag.crmLoggedIn && fresh && ag.status && ag.status !== 'offline') {
+            if (ag.crmLoggedIn && fresh && ag.status && ag.status !== "offline") {
                 onlineList.push(ag);
             }
         });
@@ -502,10 +680,16 @@ function attachRealtimeWatchers() {
     });
 
     if (unsubMyCallLogs) unsubMyCallLogs();
-    const qLogs = query(collection(db, 'crm_call_history'), where('agentUniqueId', '==', verifiedAgent.uniqueId));
+    const qLogs = query(collection(db, "crm_call_history"), where("agentUniqueId", "==", verifiedAgent.uniqueId));
     unsubMyCallLogs = onSnapshot(qLogs, (snap) => {
+        const nowMs = Date.now();
         const logs = [];
-        snap.forEach(d => logs.push({ id: d.id, ...d.data() }));
+        snap.forEach(d => {
+            const data = { id: d.id, ...d.data() };
+            const endedMs = Number(data.endedAtMs) || 0;
+            if (endedMs > 0 && (nowMs - endedMs) >= FIVE_DAYS_TTL_MS) return;
+            logs.push(data);
+        });
         logs.sort((a, b) => (Number(b.endedAtMs) || 0) - (Number(a.endedAtMs) || 0));
         renderAgentRecentCalls(logs);
     });
@@ -515,7 +699,7 @@ function attachRealtimeWatchers() {
 window.toggleAgentOnlineState = async () => {
     if (isDialerOnline) {
         if (activeConnectedCall) {
-            return alert('Pehle active call end karein, phir Offline jayein.');
+            return alert("Agent active call directly cut nahi kar sakta. IVR Call Transfer use karein ya customer ke call end karne ka intezaar karein.");
         }
         await goDialerOffline(true);
     } else {
@@ -525,12 +709,12 @@ window.toggleAgentOnlineState = async () => {
 
 async function goDialerOnline() {
     if (!verifiedAgent || !auth.currentUser) return;
-    showLoader('Connecting Audio Line & Mic...');
+    showLoader("Connecting Audio Line & Mic...");
     try {
         agentLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     } catch (e) {
         hideLoader();
-        return alert('Microphone permission allow karna zaroori hai tabhi aap customer calls par baat kar payenge.');
+        return alert("Microphone permission allow karna zaroori hai tabhi aap customer calls par baat kar payenge.");
     }
 
     playSingleRingBurst();
@@ -539,24 +723,24 @@ async function goDialerOnline() {
     agentPeer = new Peer(myPeerId, {
         config: {
             iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' }
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" }
             ]
         }
     });
 
-    agentPeer.on('open', async (openPeerId) => {
+    agentPeer.on("open", async (openPeerId) => {
         try {
-            await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+            await setDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
                 agentUid: verifiedAgent.uid,
                 agentUniqueId: verifiedAgent.uniqueId,
                 agentName: verifiedAgent.name,
                 agentEmail: verifiedAgent.email,
                 agentMobile: verifiedAgent.mobile,
                 crmLoggedIn: true,
-                status: 'available',
+                status: "available",
                 peerId: openPeerId,
-                currentCallId: '',
+                currentCallId: "",
                 lastHeartbeat: Date.now(),
                 updatedAt: new Date().toISOString()
             }, { merge: true });
@@ -568,7 +752,7 @@ async function goDialerOnline() {
             heartbeatTimer = setInterval(async () => {
                 if (!isDialerOnline || !verifiedAgent) return;
                 try {
-                    await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                    await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
                         lastHeartbeat: Date.now()
                     });
                 } catch (e) {}
@@ -577,12 +761,12 @@ async function goDialerOnline() {
             hideLoader();
         } catch (err) {
             hideLoader();
-            alert('Firestore call_agents update error: ' + err.message);
+            alert("Firestore call_agents update error: " + err.message);
         }
     });
 
-    agentPeer.on('error', (err) => {
-        console.warn('Agent PeerJS error:', err);
+    agentPeer.on("error", (err) => {
+        console.warn("Agent PeerJS error:", err);
         hideLoader();
     });
 }
@@ -610,90 +794,92 @@ async function goDialerOffline(updateFirestore = true) {
 
     if (updateFirestore && verifiedAgent && auth.currentUser) {
         try {
-            await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-                status: 'offline',
-                peerId: '',
-                currentCallId: '',
+            await setDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
+                status: "offline",
+                peerId: "",
+                currentCallId: "",
                 lastHeartbeat: 0
             }, { merge: true });
         } catch (e) {}
     }
 
-    updateOnlineStatusUI(false, '');
+    updateOnlineStatusUI(false, "");
 }
 
 function updateOnlineStatusUI(online, peerId) {
-    const avatar = document.getElementById('agentStatusAvatar');
-    const stText = document.getElementById('dialerLiveStatusText');
-    const btn = document.getElementById('btnToggleDialerOnline');
-    const lbl = document.getElementById('btnOnlineLabel');
-    const peerLbl = document.getElementById('dialerPeerIdLabel');
+    const avatar = document.getElementById("agentStatusAvatar");
+    const stText = document.getElementById("dialerLiveStatusText");
+    const btn = document.getElementById("btnToggleDialerOnline");
+    const lbl = document.getElementById("btnOnlineLabel");
+    const peerLbl = document.getElementById("dialerPeerIdLabel");
 
     if (online) {
-        avatar.className = 'w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-400 flex items-center justify-center text-2xl shrink-0';
+        avatar.className = "w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-400 flex items-center justify-center text-2xl shrink-0";
         avatar.innerHTML = '<i class="fas fa-microphone"></i>';
-        stText.className = 'text-xs font-black text-emerald-400 mt-1';
-        stText.innerText = 'Status: ONLINE & AVAILABLE (Ready to receive calls)';
-        btn.className = 'bg-slate-800 hover:bg-red-600 border border-slate-700 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0';
-        lbl.innerText = 'Go Offline';
+        stText.className = "text-xs font-black text-emerald-400 mt-1";
+        stText.innerText = "Status: ONLINE & AVAILABLE (Ready to receive calls)";
+        btn.className = "bg-slate-800 hover:bg-red-600 border border-slate-700 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0";
+        lbl.innerText = "Go Offline";
         peerLbl.innerText = `Line: Ready (${peerId.slice(-6)})`;
     } else {
-        avatar.className = 'w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-2xl shrink-0';
+        avatar.className = "w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-2xl shrink-0";
         avatar.innerHTML = '<i class="fas fa-microphone-slash"></i>';
-        stText.className = 'text-xs font-bold text-slate-400 mt-1';
-        stText.innerText = 'Status: OFFLINE (Calls receive karne ke liye Go Online dabayein)';
-        btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0';
-        lbl.innerText = 'Go Online (Ready)';
-        peerLbl.innerText = 'Line: Disconnected';
+        stText.className = "text-xs font-bold text-slate-400 mt-1";
+        stText.innerText = "Status: OFFLINE (Calls receive karne ke liye Go Online dabayein)";
+        btn.className = "bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0";
+        lbl.innerText = "Go Online (Ready)";
+        peerLbl.innerText = "Line: Disconnected";
     }
 }
 
-window.addEventListener('beforeunload', () => {
+window.addEventListener("beforeunload", () => {
     if (isDialerOnline && verifiedAgent) {
         goDialerOffline(true);
     }
 });
 
-/* ================= 4. INCOMING CALL POPUP & 4.5s COUNTDOWN ================= */
+/* ================= 4. INCOMING CALL POPUP (3-MINUTE RING + IVR NOT RESPONSE) ================= */
 async function showIncomingCallPopup(callObj) {
     if (incomingRingingCall && incomingRingingCall.callId === callObj.callId) return;
     incomingRingingCall = callObj;
 
-    // Agent marks its own call_agents doc as "ringing" using its verified CRM session
     if (verifiedAgent && auth.currentUser) {
         try {
-            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-                status: 'ringing',
+            await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
+                status: "ringing",
                 currentCallId: callObj.callId,
                 lastHeartbeat: Date.now()
             });
         } catch (e) {}
     }
 
-    document.getElementById('incCallerRoleBadge').innerText = (callObj.callerRole || 'GUEST').toUpperCase();
-    document.getElementById('incCallerName').innerText = callObj.callerName || 'Customer';
-    document.getElementById('incCallerIdMob').innerText = `ID: ${callObj.callerGeneratedId || 'GUEST'} • 📱 ${callObj.callerMobile || 'No Mobile'}`;
-    const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? ' • Room ' + callObj.roomNumber : ''}` : 'Direct Customer Support Call';
-    document.getElementById('incCallerUnit').innerText = `🏠 ${unit}`;
+    document.getElementById("incCallerRoleBadge").innerText = (callObj.callerRole || "GUEST").toUpperCase();
+    document.getElementById("incCallerName").innerText = callObj.callerName || "Customer";
+    document.getElementById("incCallerIdMob").innerText = `ID: ${callObj.callerGeneratedId || "GUEST"} • 📱 ${callObj.callerMobile || "No Mobile"}`;
+    const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? " • Room " + callObj.roomNumber : ""}` : "Direct Customer Support Call";
+    document.getElementById("incCallerUnit").innerText = `🏠 ${unit}`;
 
-    document.getElementById('incomingCallModal').classList.remove('hidden');
+    document.getElementById("incomingCallModal").classList.remove("hidden");
     startIncomingRingtone();
 
     if (incomingRingProgressTimer) clearInterval(incomingRingProgressTimer);
     const startMs = Number(callObj.ringStartedAt) || Date.now();
-    const totalMs = 4500;
+    const totalMs = Number(callObj.ringDurationMs) || RING_TIMEOUT_MS; // 3 Minutes (180,000 ms)
 
     incomingRingProgressTimer = setInterval(() => {
         const elapsed = Date.now() - startMs;
         const leftMs = Math.max(0, totalMs - elapsed);
         const pct = Math.max(0, (leftMs / totalMs) * 100);
-        document.getElementById('incomingCountdownText').innerText = `${(leftMs / 1000).toFixed(1)}s`;
-        document.getElementById('incomingProgressBar').style.width = `${pct}%`;
+        const totalSecLeft = Math.ceil(leftMs / 1000);
+        const m = String(Math.floor(totalSecLeft / 60)).padStart(2, "0");
+        const s = String(totalSecLeft % 60).padStart(2, "0");
+        document.getElementById("incomingCountdownText").innerText = `${m}:${s}`;
+        document.getElementById("incomingProgressBar").style.width = `${pct}%`;
         if (leftMs <= 0) {
             clearInterval(incomingRingProgressTimer);
             incomingRingProgressTimer = null;
         }
-    }, 100);
+    }, 250);
 }
 
 async function hideIncomingCallPopup(resetToAvailable = true) {
@@ -704,51 +890,61 @@ async function hideIncomingCallPopup(resetToAvailable = true) {
         clearInterval(incomingRingProgressTimer);
         incomingRingProgressTimer = null;
     }
-    document.getElementById('incomingCallModal').classList.add('hidden');
+    document.getElementById("incomingCallModal").classList.add("hidden");
 
     if (hadCall && resetToAvailable && isDialerOnline && !activeConnectedCall && verifiedAgent && auth.currentUser) {
         try {
-            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-                status: 'available',
-                currentCallId: '',
+            await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
+                status: "available",
+                currentCallId: "",
                 lastHeartbeat: Date.now()
             });
         } catch (e) {}
     }
 }
 
-window.rejectIncomingCall = async () => {
+/* IVR NOT RESPONSE CALL: Plays "Humein call karne ke liye dhanyavaad" & auto-cuts/transfers */
+window.triggerIvrNotResponseTransfer = async () => {
     const callObj = incomingRingingCall;
     await hideIncomingCallPopup(true);
     if (!callObj || !verifiedAgent) return;
 
+    speakHindiIvr("Humein call karne ke liye dhanyavaad.");
+
     try {
-        await updateDoc(doc(db, 'call_sessions', callObj.callId), {
-            status: 'skipped',
-            targetAgentId: ''
+        await updateDoc(doc(db, "call_sessions", callObj.callId), {
+            status: "ivr_not_response",
+            ivrMessage: "Humein call karne ke liye dhanyavaad",
+            ivrTriggeredByAgentId: verifiedAgent.uniqueId,
+            ivrTriggeredByAgentName: verifiedAgent.name,
+            targetAgentId: "",
+            endedAt: new Date().toISOString()
         });
     } catch (e) {}
 };
 
+/* ================= 5. ANSWER CALL & 2-WAY AUDIO RECORDING ================= */
 window.acceptIncomingCall = async () => {
     const callObj = incomingRingingCall;
     if (!callObj || !verifiedAgent || !agentPeer || !agentLocalStream) return;
 
     await hideIncomingCallPopup(false);
     activeConnectedCall = callObj;
+    isIvrEndingInProgress = false;
     isAgentMuted = false;
-    document.getElementById('agentMuteIcon').className = 'fas fa-microphone';
-    document.getElementById('btnAgentMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+    document.getElementById("agentMuteIcon").className = "fas fa-microphone";
+    document.getElementById("agentMuteText").innerText = "Mute Mic";
+    document.getElementById("btnAgentMute").className = "px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg";
 
     try {
-        await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-            status: 'busy',
+        await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
+            status: "busy",
             currentCallId: callObj.callId,
             lastHeartbeat: Date.now()
         });
 
-        await updateDoc(doc(db, 'call_sessions', callObj.callId), {
-            status: 'connected',
+        await updateDoc(doc(db, "call_sessions", callObj.callId), {
+            status: "connected",
             answeredByAgentId: verifiedAgent.uniqueId,
             answeredByAgentName: verifiedAgent.name,
             connectedAt: new Date().toISOString()
@@ -757,51 +953,54 @@ window.acceptIncomingCall = async () => {
         const mediaCall = agentPeer.call(callObj.callerPeerId, agentLocalStream);
         activeMediaCall = mediaCall;
 
-        mediaCall.on('stream', (remoteCallerStream) => {
-            const audioEl = document.getElementById('remoteCallerAudio');
+        mediaCall.on("stream", (remoteCallerStream) => {
+            const audioEl = document.getElementById("remoteCallerAudio");
             audioEl.srcObject = remoteCallerStream;
             audioEl.play().catch(() => {});
+
+            // Start 2-way audio recording (Agent Mic + Customer Voice)
+            startTwoWayCallRecording(agentLocalStream, remoteCallerStream);
         });
 
-        mediaCall.on('close', () => {
-            if (activeConnectedCall && activeConnectedCall.callId === callObj.callId) {
-                endActiveAgentCall(false);
+        mediaCall.on("close", () => {
+            if (activeConnectedCall && activeConnectedCall.callId === callObj.callId && !isIvrEndingInProgress) {
+                finalizeAndCleanupCall(false, "ended_by_caller");
             }
         });
 
         if (unsubActiveCallDoc) unsubActiveCallDoc();
-        unsubActiveCallDoc = onSnapshot(doc(db, 'call_sessions', callObj.callId), (snap) => {
+        unsubActiveCallDoc = onSnapshot(doc(db, "call_sessions", callObj.callId), (snap) => {
             if (!snap.exists()) return;
             const st = snap.data().status;
-            if (st === 'ended' || st === 'rejected' || st === 'missed') {
-                endActiveAgentCall(false);
+            if ((st === "ended" || st === "rejected" || st === "missed") && !isIvrEndingInProgress) {
+                finalizeAndCleanupCall(false, st);
             }
         });
 
-        document.getElementById('idleDialerReadyCard').classList.add('hidden');
-        document.getElementById('activeCallConsoleCard').classList.remove('hidden');
-        document.getElementById('acCallerName').innerText = callObj.callerName || 'Customer';
-        document.getElementById('acCallerRole').innerText = (callObj.callerRole || 'GUEST').toUpperCase();
-        document.getElementById('acCallerSub').innerText = `ID: ${callObj.callerGeneratedId || 'GUEST'} • 📱 ${callObj.callerMobile || 'No Mobile'} • ✉️ ${callObj.callerEmail || 'No Email'}`;
-        const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? ' • Room ' + callObj.roomNumber : ''}` : 'Direct Support Line';
-        document.getElementById('acCallerUnit').innerText = `🏠 ${unit}`;
+        document.getElementById("idleDialerReadyCard").classList.add("hidden");
+        document.getElementById("activeCallConsoleCard").classList.remove("hidden");
+        document.getElementById("acCallerName").innerText = callObj.callerName || "Customer";
+        document.getElementById("acCallerRole").innerText = (callObj.callerRole || "GUEST").toUpperCase();
+        document.getElementById("acCallerSub").innerText = `ID: ${callObj.callerGeneratedId || "GUEST"} • 📱 ${callObj.callerMobile || "No Mobile"} • ✉️ ${callObj.callerEmail || "No Email"}`;
+        const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? " • Room " + callObj.roomNumber : ""}` : "Direct Support Line";
+        document.getElementById("acCallerUnit").innerText = `🏠 ${unit}`;
 
         startActiveCallDurationTimer();
     } catch (e) {
-        alert('Call connect error: ' + e.message);
-        await endActiveAgentCall(true);
+        alert("Call connect error: " + e.message);
+        await finalizeAndCleanupCall(true, "connect_error");
     }
 };
 
 function startActiveCallDurationTimer() {
     if (activeCallDurationTimer) clearInterval(activeCallDurationTimer);
     activeCallSeconds = 0;
-    document.getElementById('activeCallDuration').innerText = '00:00';
+    document.getElementById("activeCallDuration").innerText = "00:00";
     activeCallDurationTimer = setInterval(() => {
         activeCallSeconds++;
-        const mins = String(Math.floor(activeCallSeconds / 60)).padStart(2, '0');
-        const secs = String(activeCallSeconds % 60).padStart(2, '0');
-        document.getElementById('activeCallDuration').innerText = `${mins}:${secs}`;
+        const mins = String(Math.floor(activeCallSeconds / 60)).padStart(2, "0");
+        const secs = String(activeCallSeconds % 60).padStart(2, "0");
+        document.getElementById("activeCallDuration").innerText = `${mins}:${secs}`;
     }, 1000);
 }
 
@@ -809,21 +1008,55 @@ window.toggleAgentMicMute = () => {
     if (!agentLocalStream) return;
     isAgentMuted = !isAgentMuted;
     agentLocalStream.getAudioTracks().forEach(t => { t.enabled = !isAgentMuted; });
-    const btn = document.getElementById('btnAgentMute');
-    const icon = document.getElementById('agentMuteIcon');
+    const btn = document.getElementById("btnAgentMute");
+    const icon = document.getElementById("agentMuteIcon");
+    const txt = document.getElementById("agentMuteText");
     if (isAgentMuted) {
-        icon.className = 'fas fa-microphone-slash';
-        btn.className = 'w-14 h-14 rounded-full bg-red-600/80 border border-red-400 text-white text-lg flex items-center justify-center transition shadow-lg';
+        icon.className = "fas fa-microphone-slash";
+        txt.innerText = "Unmute Mic";
+        btn.className = "px-5 py-3.5 rounded-2xl bg-red-600/80 border border-red-400 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg";
     } else {
-        icon.className = 'fas fa-microphone';
-        btn.className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+        icon.className = "fas fa-microphone";
+        txt.innerText = "Mute Mic";
+        btn.className = "px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs sm:text-sm font-black flex items-center gap-2 transition shadow-lg";
     }
 };
 
-window.endActiveAgentCall = async (updateSessionFlag = true) => {
+/* IVR CALL TRANSFER ON ACTIVE CALL: Plays "Humein call karne ke liye dhanyavaad" and auto-cuts */
+window.triggerIvrCallTransferAndEnd = async () => {
+    if (!activeConnectedCall || isIvrEndingInProgress) return;
+    isIvrEndingInProgress = true;
+
+    const btn = document.getElementById("btnIvrTransferActive");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-volume-high animate-pulse"></i> <span>Playing IVR &amp; Ending...</span>`;
+    }
+
+    try {
+        await updateDoc(doc(db, "call_sessions", activeConnectedCall.callId), {
+            status: "ivr_transfer_end",
+            ivrMessage: "Humein call karne ke liye dhanyavaad",
+            ivrTriggeredByAgentId: verifiedAgent.uniqueId,
+            ivrTriggeredByAgentName: verifiedAgent.name
+        });
+    } catch (e) {}
+
+    speakHindiIvr("Humein call karne ke liye dhanyavaad.", async () => {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fas fa-share-nodes"></i> <span>Call Transfer (IVR)</span>`;
+        }
+        await finalizeAndCleanupCall(true, "ivr_transfer_end");
+    });
+};
+
+/* INTERNAL CLEANUP & SAVE 5-DAY CALL HISTORY + 5-DAY RECORDING (NO DIRECT AGENT CUT BUTTON) */
+async function finalizeAndCleanupCall(updateSessionFlag = true, endReason = "ended") {
     const callObj = activeConnectedCall;
     const durationSec = activeCallSeconds;
     activeConnectedCall = null;
+    isIvrEndingInProgress = false;
 
     if (activeCallDurationTimer) {
         clearInterval(activeCallDurationTimer);
@@ -833,68 +1066,104 @@ window.endActiveAgentCall = async (updateSessionFlag = true) => {
         unsubActiveCallDoc();
         unsubActiveCallDoc = null;
     }
+
+    // Stop 2-way audio recording and get base64 audio data URL
+    const recordedAudioDataUrl = await stopTwoWayCallRecording();
+
     if (activeMediaCall) {
         try { activeMediaCall.close(); } catch (e) {}
         activeMediaCall = null;
     }
 
-    document.getElementById('activeCallConsoleCard').classList.add('hidden');
-    document.getElementById('idleDialerReadyCard').classList.remove('hidden');
+    document.getElementById("activeCallConsoleCard").classList.add("hidden");
+    document.getElementById("idleDialerReadyCard").classList.remove("hidden");
 
     if (callObj && verifiedAgent) {
+        const now = new Date();
+        const nowMs = now.getTime();
+        const dateStr = now.toLocaleDateString("en-GB");
+        const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+
         if (updateSessionFlag) {
             try {
-                await updateDoc(doc(db, 'call_sessions', callObj.callId), {
-                    status: 'ended',
-                    endedAt: new Date().toISOString(),
+                await updateDoc(doc(db, "call_sessions", callObj.callId), {
+                    status: "ended",
+                    endReason,
+                    endedAt: now.toISOString(),
                     durationSec
                 });
             } catch (e) {}
         }
 
+        // 1. Save Call History (5-Day Auto-Delete TTL)
         try {
-            const now = new Date();
-            await addDoc(collection(db, 'crm_call_history'), {
+            await addDoc(collection(db, "crm_call_history"), {
                 callId: callObj.callId,
                 agentUid: verifiedAgent.uid,
                 agentUniqueId: verifiedAgent.uniqueId,
                 agentName: verifiedAgent.name,
-                callerName: callObj.callerName || 'Customer',
-                callerRole: callObj.callerRole || 'guest',
-                callerGeneratedId: callObj.callerGeneratedId || 'GUEST',
-                callerMobile: callObj.callerMobile || '',
-                callerEmail: callObj.callerEmail || '',
-                houseName: callObj.houseName || '',
-                roomNumber: callObj.roomNumber || '',
+                callerName: callObj.callerName || "Customer",
+                callerRole: callObj.callerRole || "guest",
+                callerGeneratedId: callObj.callerGeneratedId || "GUEST",
+                callerMobile: callObj.callerMobile || "",
+                callerEmail: callObj.callerEmail || "",
+                houseName: callObj.houseName || "",
+                roomNumber: callObj.roomNumber || "",
                 durationSec,
-                dateStr: now.toLocaleDateString('en-GB'),
-                timeStr: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
-                endedAtMs: Date.now()
+                endReason,
+                dateStr,
+                timeStr,
+                createdAt: now.toISOString(),
+                endedAtMs: nowMs,
+                expiresAtMs: nowMs + FIVE_DAYS_TTL_MS
             });
         } catch (e) {}
 
+        // 2. Save Call Recording for Admin Playback (5-Day Auto-Delete TTL)
         try {
-            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
-                status: isDialerOnline ? 'available' : 'offline',
-                currentCallId: '',
+            await addDoc(collection(db, "crm_call_recordings"), {
+                callId: callObj.callId,
+                agentUid: verifiedAgent.uid,
+                agentUniqueId: verifiedAgent.uniqueId,
+                agentName: verifiedAgent.name,
+                callerName: callObj.callerName || "Customer",
+                callerRole: callObj.callerRole || "guest",
+                callerGeneratedId: callObj.callerGeneratedId || "GUEST",
+                callerMobile: callObj.callerMobile || "",
+                callerEmail: callObj.callerEmail || "",
+                durationSec,
+                audioDataUrl: recordedAudioDataUrl || "",
+                dateStr,
+                timeStr,
+                createdAt: now.toISOString(),
+                recordedAtMs: nowMs,
+                expiresAtMs: nowMs + FIVE_DAYS_TTL_MS
+            });
+        } catch (e) {}
+
+        // Return agent back to "available"
+        try {
+            await updateDoc(doc(db, "call_agents", verifiedAgent.uniqueId), {
+                status: isDialerOnline ? "available" : "offline",
+                currentCallId: "",
                 lastHeartbeat: Date.now()
             });
         } catch (e) {}
     }
-};
+}
 
-/* ================= 5. 1-CLICK OPEN CALLER ACCOUNT DETAILS IN CRM ================= */
+/* ================= 6. 1-CLICK OPEN CALLER ACCOUNT DETAILS IN CRM ================= */
 window.openCallerInCrmFromDialer = () => {
     const callObj = activeConnectedCall || incomingRingingCall;
     if (!callObj) return;
-    const crmUrl = new URL('crm-2.html', window.location.href);
-    window.open(crmUrl.toString(), 'RentEasyCrmWindow');
+    const crmUrl = new URL("crm-2.html", window.location.href);
+    window.open(crmUrl.toString(), "RentEasyCrmWindow");
 };
 
-/* ================= 6. RENDER TEAM STATUS & CALL LOGS ================= */
+/* ================= 7. RENDER TEAM STATUS & 5-DAY CALL LOGS ================= */
 function renderLiveTeamAgents(agents) {
-    const box = document.getElementById('liveTeamAgentsList');
-    const badge = document.getElementById('onlineAgentsCountBadge');
+    const box = document.getElementById("liveTeamAgentsList");
+    const badge = document.getElementById("onlineAgentsCountBadge");
     badge.innerText = `${agents.length} Online`;
 
     if (agents.length === 0) {
@@ -903,45 +1172,50 @@ function renderLiveTeamAgents(agents) {
     }
 
     box.innerHTML = agents.map(ag => {
-        const st = ag.status || 'available';
-        const pill = st === 'busy'
+        const st = ag.status || "available";
+        const pill = st === "busy"
             ? `<span class="bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">On Call</span>`
-            : (st === 'ringing'
+            : (st === "ringing"
                 ? `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">Ringing</span>`
                 : `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">Available</span>`);
         return `
         <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
-                <p class="font-bold text-slate-200 truncate">${esc(ag.agentName || 'Agent')}</p>
+                <p class="font-bold text-slate-200 truncate">${esc(ag.agentName || "Agent")}</p>
                 <p class="font-mono text-[10px] text-slate-400">${esc(ag.agentUniqueId)}</p>
             </div>
             ${pill}
         </div>`;
-    }).join('');
+    }).join("");
 }
 
 function renderAgentRecentCalls(logs) {
-    const box = document.getElementById('agentRecentCallsList');
-    document.getElementById('myHandledCallsCount').innerText = `${logs.length} Calls`;
+    const box = document.getElementById("agentRecentCallsList");
+    document.getElementById("myHandledCallsCount").innerText = `${logs.length} Calls`;
 
     if (logs.length === 0) {
-        box.innerHTML = `<p class="text-xs text-slate-500 text-center py-5">Abhi tak koi call log nahi hai.</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500 text-center py-5">Abhi tak koi active call log (within 5 days) nahi hai.</p>`;
         return;
     }
 
+    const nowMs = Date.now();
     box.innerHTML = logs.slice(0, 20).map(l => {
-        const mins = String(Math.floor((Number(l.durationSec) || 0) / 60)).padStart(2, '0');
-        const secs = String((Number(l.durationSec) || 0) % 60).padStart(2, '0');
+        const mins = String(Math.floor((Number(l.durationSec) || 0) / 60)).padStart(2, "0");
+        const secs = String((Number(l.durationSec) || 0) % 60).padStart(2, "0");
+        const leftMs = FIVE_DAYS_TTL_MS - (nowMs - (Number(l.endedAtMs) || nowMs));
         return `
         <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-2.5 text-xs space-y-1">
             <div class="flex justify-between items-center gap-2">
-                <span class="font-black text-white truncate">${esc(l.callerName || 'Customer')}</span>
+                <span class="font-black text-white truncate">${esc(l.callerName || "Customer")}</span>
                 <span class="font-mono text-[10px] text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded">${mins}:${secs}</span>
             </div>
-            <p class="text-[11px] text-slate-400">ID: ${esc(l.callerGeneratedId)} • 📱 ${esc(l.callerMobile || 'N/A')}</p>
-            <p class="text-[10px] text-slate-500">${esc(l.dateStr || '')} • ${esc(l.timeStr || '')}</p>
+            <p class="text-[11px] text-slate-400">ID: ${esc(l.callerGeneratedId)} • 📱 ${esc(l.callerMobile || "N/A")}</p>
+            <div class="flex justify-between items-center text-[10px] text-slate-500">
+                <span>${esc(l.dateStr || "")} • ${esc(l.timeStr || "")}</span>
+                <span class="text-amber-400 font-bold">Del: ${formatRemainingDays(leftMs)}</span>
+            </div>
         </div>`;
-    }).join('');
+    }).join("");
 }
 
 /* ================= BOOT ================= */
