@@ -396,17 +396,14 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-/* ================= CALL RING DURATION = 3 MINUTES (180,000 ms) ================= */
 const AGENT_RING_DURATION_MS = 3 * 60 * 1000;
 
-/* ================= STATE ================= */
 let userSession = null;
 let selectedCategory = 'Payment Issue';
 let userComplaintsCache = [];
 let userStatusFilter = 'All';
 let userComplaintsUnsub = null;
 
-/* ================= WEBRTC CALLING STATE ================= */
 let callerPeer = null;
 let callerLocalStream = null;
 let callerMediaCall = null;
@@ -418,7 +415,6 @@ let callDurationInterval = null;
 let callSeconds = 0;
 let isCallerMicMuted = false;
 
-/* ================= HINDI IVR SPEECH ENGINE ================= */
 function speakHindiIvr(text, onDoneCb) {
     try {
         if ('speechSynthesis' in window) {
@@ -443,7 +439,6 @@ function speakHindiIvr(text, onDoneCb) {
     if (onDoneCb) setTimeout(onDoneCb, 2500);
 }
 
-/* ================= UI HELPERS ================= */
 window.showLoader = (txt = 'Loading...') => {
     document.getElementById('loaderText').innerText = txt;
     document.getElementById('globalLoader').classList.remove('hidden');
@@ -498,7 +493,6 @@ function getStatusBadgeHtml(status) {
     return `<span class="bg-blue-100 text-blue-800 border border-blue-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">🔵 Open</span>`;
 }
 
-/* ================= DEVICE DETECTION (MOBILE DIRECT vs PC MIC + HEADPHONE CHECK) ================= */
 function isMobileDevice() {
     const ua = navigator.userAgent || '';
     const mobileRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
@@ -605,31 +599,30 @@ window.closePcQrModal = () => {
     document.getElementById('pcQrCallModal').classList.add('hidden');
 };
 
-/* ================= AUTO-SCHEDULE CALL BACK WHEN NO AGENT AVAILABLE ================= */
-
-    async function scheduleAutomaticCallBackForCaller(reasonLabel) {
+/* ================= ROUND-ROBIN CALLBACK SCHEDULE WHEN NO AGENT AVAILABLE ================= */
+async function scheduleAutomaticCallBackForCaller(reasonLabel) {
     const nowObj = getFormattedNow();
     const cbDate = new Date(Date.now() + 30 * 60 * 1000);
     const cbDisplay = `${cbDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${cbDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
 
-    const callerName = userSession?.name || 'Guest Customer';
+    const callerName = (userSession?.name || 'Guest Customer').trim();
     const callerRole = userSession?.role === 'owner' ? 'Room Owner' : (userSession?.role === 'rental' ? 'Rental' : 'Guest');
-    const callerMobile = userSession?.mobile || '';
-    const callerEmail = userSession?.email || '';
-    const callerId = userSession?.generatedId || 'GUEST-CALLER';
+    const callerMobile = (userSession?.mobile || '').trim();
+    const callerEmail = (userSession?.email || '').trim();
+    const callerId = (userSession?.generatedId || 'GUEST-CALLER').trim();
 
     let assignedAgent = null;
-    let nextPointerIdx = 0;
 
     try {
         const empSnap = await getDocs(collection(db, 'crm_employees'));
         const activeAgents = [];
         empSnap.forEach(d => {
             const data = d.data();
-            if (data.isActive !== false && data.uniqueId) {
+            const uidCode = String(data.uniqueId || data.empCode || '').trim().toUpperCase();
+            if (data.isActive !== false && uidCode) {
                 activeAgents.push({
                     uid: d.id,
-                    uniqueId: String(data.uniqueId).trim().toUpperCase(),
+                    uniqueId: uidCode,
                     name: String(data.name || data.empName || data.email || 'CRM Agent').trim()
                 });
             }
@@ -645,7 +638,7 @@ window.closePcQrModal = () => {
                 }
             } catch (e) {}
 
-            nextPointerIdx = (lastIdx + 1) % activeAgents.length;
+            const nextPointerIdx = (lastIdx + 1) % activeAgents.length;
             assignedAgent = activeAgents[nextPointerIdx];
 
             try {
@@ -657,7 +650,7 @@ window.closePcQrModal = () => {
             } catch (e) {}
         }
     } catch (e) {
-        console.warn('Round-robin agent fetch note:', e);
+        console.warn('Round-robin fetch note:', e);
     }
 
     const callbackPayload = {
@@ -671,7 +664,7 @@ window.closePcQrModal = () => {
         assignedAgentName: assignedAgent ? assignedAgent.name : 'Unassigned Queue',
         assignedAgentUid: assignedAgent ? assignedAgent.uid : '',
         status: 'pending',
-        reason: reasonLabel,
+        reason: reasonLabel || 'Not Available Agent',
         callBackDateTime: cbDate.toISOString(),
         callBackDisplay: cbDisplay,
         dateStr: nowObj.dateStr,
@@ -683,7 +676,7 @@ window.closePcQrModal = () => {
     try {
         await addDoc(collection(db, 'crm_callbacks'), callbackPayload);
     } catch (e) {
-        console.warn('crm_callbacks save note:', e);
+        console.warn('crm_callbacks save error:', e);
     }
 
     try {
@@ -708,10 +701,8 @@ window.closePcQrModal = () => {
             createdAtMs: Date.now()
         });
     } catch (e) {}
-                             }
-    
+}
 
-/* ================= GOOGLE MEET STYLE AUDIO CALL ENGINE (3-MIN RING + HINDI IVR) ================= */
 window.initiateSupportWebCall = async (fromRetryBtn = false) => {
     if (activeCallId) return;
     closePcQrModal();
@@ -1008,7 +999,6 @@ window.addEventListener('beforeunload', () => {
     }
 });
 
-/* ================= LOGIN SUB-TABS & FORMAT PREVIEW ================= */
 window.switchUserSubLogin = (sub) => {
     const idBtn = document.getElementById('subBtnIdLogin');
     const emBtn = document.getElementById('subBtnEmailLogin');
@@ -1041,7 +1031,6 @@ window.previewDetectedIdFormat = (val) => {
     }
 };
 
-/* ================= AUTO-DETECTION & RESOLVERS (ROOM OWNER vs RENTAL) ================= */
 async function resolveOwnerByUidOrId(uid, generatedId) {
     const targetId = (generatedId || '').trim().toUpperCase();
     const targetPrefix = targetId.startsWith('RE-OWN-') ? targetId.replace('RE-OWN-', '') : '';
@@ -1227,7 +1216,6 @@ async function resolveRentalByUidOrId(uid, generatedId, preferredRoomPath) {
     };
 }
 
-/* ================= USER LOGIN HANDLERS ================= */
 window.loginWithGeneratedId = async () => {
     const rawId = document.getElementById('loginGeneratedId').value.trim().toUpperCase();
     if (!rawId) return showAlert('error', 'ID Required', 'Apni Room Owner ID ya Rental Unit ID daalein.');
@@ -1394,7 +1382,6 @@ window.selectComplaintCategory = (cat, el) => {
     if (tag) tag.innerText = cat;
 };
 
-/* ================= SUBMIT COMPLAINT & GENERATE REFERENCE ID ================= */
 window.submitUserComplaint = async () => {
     if (!userSession) return;
     const description = document.getElementById('cmpDescription').value.trim();
@@ -1469,7 +1456,6 @@ window.submitUserComplaint = async () => {
     }
 };
 
-/* ================= USER COMPLAINTS REALTIME LIST ================= */
 function subscribeUserComplaints() {
     if (userComplaintsUnsub) userComplaintsUnsub();
     const q = query(collection(db, "complaints"), where("userGeneratedId", "==", userSession.generatedId));
@@ -1548,7 +1534,6 @@ window.renderUserComplaints = () => {
     }).join('');
 };
 
-/* ================= LOGOUT & INITIAL AUTO-DETECTION ON PAGE LOAD ================= */
 window.logoutPortal = async () => {
     if (!confirm('Logout karna chahte hain?')) return;
     if (activeCallId) await endWebSupportCall('logout', true);
