@@ -59,7 +59,6 @@
             <span id="callDeviceTag" class="bg-slate-800 px-2.5 py-0.5 rounded-full text-slate-300">Web Voice</span>
         </div>
 
-        <!-- Avatar / Audio Pulse -->
         <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 text-4xl shadow-xl call-pulse">
             <i id="callCenterIcon" class="fas fa-headset"></i>
         </div>
@@ -67,7 +66,6 @@
         <h3 id="callAgentTitle" class="text-xl font-black tracking-tight">Customer Care Desk</h3>
         <p id="callStatusSubtitle" class="text-xs text-emerald-300 font-bold mt-1">Rent Easy team member se connect kar rahe hain...</p>
 
-        <!-- Ringing Progress / Timer Pill -->
         <div class="mt-4 bg-slate-800/90 border border-slate-700 rounded-2xl py-2.5 px-4 inline-flex items-center gap-2">
             <i class="far fa-clock text-amber-400 text-xs"></i>
             <span id="callTimerText" class="font-mono text-sm font-black text-white">03:00</span>
@@ -77,7 +75,6 @@
             Rent Easy team member se connect kar rahe hain, call par bane rahein. Pratyek available agent ko 3 minute ring jayegi.
         </p>
 
-        <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
         <div class="mt-6 flex items-center justify-center gap-5">
             <button type="button" id="btnToggleCallerMute" onclick="toggleCallerMicMute()" class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg" title="Mute / Unmute Mic">
                 <i id="callerMuteIcon" class="fas fa-microphone"></i>
@@ -384,7 +381,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
@@ -611,7 +608,7 @@ window.closePcQrModal = () => {
 /* ================= AUTO-SCHEDULE CALL BACK WHEN NO AGENT AVAILABLE ================= */
 async function scheduleAutomaticCallBackForCaller(reasonLabel) {
     const nowObj = getFormattedNow();
-    const cbDate = new Date(Date.now() + 30 * 60 * 1000); // +30 mins suggested callback
+    const cbDate = new Date(Date.now() + 30 * 60 * 1000);
     const cbDisplay = `${cbDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${cbDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
 
     const callerName = userSession?.name || 'Guest Customer';
@@ -675,7 +672,6 @@ window.initiateSupportWebCall = async (fromRetryBtn = false) => {
     document.getElementById('callRoutingHint').innerText = 'Rent Easy team member se connect kar rahe hain, call par bane rahein.';
     document.getElementById('liveWebCallModal').classList.remove('hidden');
 
-    // Speak Hindi IVR on call start
     speakHindiIvr('Rent Easy team member se connect kar rahe hain, call par bane rahein.');
 
     const randSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -865,7 +861,6 @@ async function routeToNextAvailableAgent(callId, triedList) {
         return routeToNextAvailableAgent(callId, updatedTried);
     }
 
-    // Ring for 3 minutes (180,000 ms) before transferring to next available agent
     sequentialTransferTimer = setTimeout(() => {
         routeToNextAvailableAgent(callId, updatedTried);
     }, AGENT_RING_DURATION_MS);
