@@ -606,7 +606,8 @@ window.closePcQrModal = () => {
 };
 
 /* ================= AUTO-SCHEDULE CALL BACK WHEN NO AGENT AVAILABLE ================= */
-async function scheduleAutomaticCallBackForCaller(reasonLabel) {
+
+    async function scheduleAutomaticCallBackForCaller(reasonLabel) {
     const nowObj = getFormattedNow();
     const cbDate = new Date(Date.now() + 30 * 60 * 1000);
     const cbDisplay = `${cbDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${cbDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
@@ -617,11 +618,79 @@ async function scheduleAutomaticCallBackForCaller(reasonLabel) {
     const callerEmail = userSession?.email || '';
     const callerId = userSession?.generatedId || 'GUEST-CALLER';
 
+    let assignedAgent = null;
+    let nextPointerIdx = 0;
+
+    try {
+        const empSnap = await getDocs(collection(db, 'crm_employees'));
+        const activeAgents = [];
+        empSnap.forEach(d => {
+            const data = d.data();
+            if (data.isActive !== false && data.uniqueId) {
+                activeAgents.push({
+                    uid: d.id,
+                    uniqueId: String(data.uniqueId).trim().toUpperCase(),
+                    name: String(data.name || data.empName || data.email || 'CRM Agent').trim()
+                });
+            }
+        });
+        activeAgents.sort((a, b) => a.uniqueId.localeCompare(b.uniqueId));
+
+        if (activeAgents.length > 0) {
+            let lastIdx = -1;
+            try {
+                const ptrSnap = await getDoc(doc(db, 'crm_settings', 'callback_loop'));
+                if (ptrSnap.exists() && typeof ptrSnap.data().lastAssignedIndex === 'number') {
+                    lastIdx = ptrSnap.data().lastAssignedIndex;
+                }
+            } catch (e) {}
+
+            nextPointerIdx = (lastIdx + 1) % activeAgents.length;
+            assignedAgent = activeAgents[nextPointerIdx];
+
+            try {
+                await setDoc(doc(db, 'crm_settings', 'callback_loop'), {
+                    lastAssignedIndex: nextPointerIdx,
+                    lastAssignedAgentId: assignedAgent.uniqueId,
+                    updatedAt: nowObj.iso
+                }, { merge: true });
+            } catch (e) {}
+        }
+    } catch (e) {
+        console.warn('Round-robin agent fetch note:', e);
+    }
+
+    const callbackPayload = {
+        customerName: callerName,
+        customerRole: callerRole,
+        customerMobile: callerMobile,
+        customerEmail: callerEmail,
+        customerIdentifier: callerMobile || callerEmail || callerId,
+        callerGeneratedId: callerId,
+        assignedAgentId: assignedAgent ? assignedAgent.uniqueId : '',
+        assignedAgentName: assignedAgent ? assignedAgent.name : 'Unassigned Queue',
+        assignedAgentUid: assignedAgent ? assignedAgent.uid : '',
+        status: 'pending',
+        reason: reasonLabel,
+        callBackDateTime: cbDate.toISOString(),
+        callBackDisplay: cbDisplay,
+        dateStr: nowObj.dateStr,
+        timeStr: nowObj.timeStr,
+        createdAt: nowObj.iso,
+        createdAtMs: Date.now()
+    };
+
+    try {
+        await addDoc(collection(db, 'crm_callbacks'), callbackPayload);
+    } catch (e) {
+        console.warn('crm_callbacks save note:', e);
+    }
+
     try {
         await addDoc(collection(db, 'crm_tags'), {
-            employeeDocId: '',
-            employeeUniqueId: 'AUTO-CALLBACK',
-            employeeName: 'Auto Callback System',
+            employeeDocId: assignedAgent ? assignedAgent.uid : '',
+            employeeUniqueId: assignedAgent ? assignedAgent.uniqueId : 'AUTO-CALLBACK',
+            employeeName: assignedAgent ? assignedAgent.name : 'Auto Callback System',
             customerName: callerName,
             customerRole: callerRole,
             customerMobile: callerMobile,
@@ -632,16 +701,15 @@ async function scheduleAutomaticCallBackForCaller(reasonLabel) {
             isManual: false,
             callBackDateTime: cbDate.toISOString(),
             callBackDisplay: cbDisplay,
-            note: `Auto-scheduled (${reasonLabel}) — Agent not available during call`,
+            note: `Auto-scheduled (${reasonLabel}) -> Assigned to ${assignedAgent ? assignedAgent.name + ' (' + assignedAgent.uniqueId + ')' : 'Queue'}`,
             dateStr: nowObj.dateStr,
             timeStr: nowObj.timeStr,
             createdAt: nowObj.iso,
             createdAtMs: Date.now()
         });
-    } catch (e) {
-        console.warn('Auto callback save note:', e);
-    }
-}
+    } catch (e) {}
+                             }
+    
 
 /* ================= GOOGLE MEET STYLE AUDIO CALL ENGINE (3-MIN RING + HINDI IVR) ================= */
 window.initiateSupportWebCall = async (fromRetryBtn = false) => {
