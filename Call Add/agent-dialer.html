@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Easy — Agent Audio Call Dialer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- PeerJS for WebRTC Audio-Only Calling -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+    body { background-color: #0f172a; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    .hidden { display: none !important; }
+    .modal-overlay { background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px); z-index: 80; }
+    .modal-content { animation: popIn 0.22s ease-out; }
+    @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    @keyframes ringPulse {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
+        70% { transform: scale(1.03); box-shadow: 0 0 0 18px rgba(249, 115, 22, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    }
+    .incoming-ring-pulse { animation: ringPulse 1.3s infinite; }
+
+    @keyframes connectedWave {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+        50% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+    }
+    .connected-pulse { animation: connectedWave 1.8s infinite; }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+<!-- HIDDEN REMOTE CALLER AUDIO STREAM -->
+<audio id="remoteCallerAudio" autoplay playsinline></audio>
+
+<!-- GLOBAL LOADER -->
+<div id="globalLoader" class="fixed inset-0 modal-overlay hidden flex flex-col justify-center items-center px-4" style="z-index: 99999;">
+    <i class="fas fa-circle-notch fa-spin text-5xl text-orange-400 mb-3"></i>
+    <p id="loaderText" class="text-white font-bold tracking-widest uppercase text-xs">Verifying CRM Access...</p>
+</div>
+
+<!-- ================= 1. ACCESS LOCKED SCREEN (IF NOT LOGGED IN VIA CRM-2) ================= -->
+<div id="dialerLockedScreen" class="hidden min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-red-950">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-red-500/60 rounded-3xl p-7 text-center shadow-2xl">
+        <div class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-4 text-3xl">
+            <i class="fas fa-lock"></i>
+        </div>
+        <span class="text-[10px] font-black uppercase tracking-widest bg-red-500/20 text-red-300 px-3 py-1 rounded-full">CRM Login Mandatory</span>
+        <h1 class="text-2xl font-black text-white mt-3">Call Dialer Locked</h1>
+        <p id="lockReasonText" class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            Agent Call Dialer se calls receive karne ke liye pehle <strong>Rent Easy CRM</strong> par apni Admin-approved Unique ID aur Email se login karna zaroori hai.
+        </p>
+
+        <div class="mt-6 space-y-2.5">
+            <a href="crm-2.html" class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black py-3.5 rounded-2xl shadow-lg text-sm flex items-center justify-center gap-2 transition">
+                <i class="fas fa-sign-in-alt"></i> Open CRM Agent Login
+            </a>
+            <button type="button" onclick="window.location.reload()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-2xl text-xs transition">
+                <i class="fas fa-rotate-right mr-1"></i> Recheck CRM Session
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= 2. MAIN AGENT CALL DIALER CONSOLE ================= -->
+<div id="dialerMainApp" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black shadow">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-black text-sm sm:text-base text-white">Rent Easy <span class="text-emerald-400">Call Dialer</span></h1>
+                        <span class="text-[10px] font-black bg-slate-800 border border-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase">Audio Only</span>
+                    </div>
+                    <p id="dialerAgentSub" class="text-[11px] text-slate-400 font-mono">Agent: --</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="crm-2.html" target="_blank" class="bg-orange-600 hover:bg-orange-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow flex items-center gap-1.5 transition">
+                    <i class="fas fa-desktop"></i> <span>CRM Desk</span>
+                </a>
+                <button type="button" onclick="testSpeakerAndRingtone()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs transition" title="Test Ringtone Sound">
+                    <i class="fas fa-bell"></i> <span class="hidden sm:inline">Test Ring</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-5xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 pb-16">
+
+        <!-- LEFT / PRIMARY: AGENT AVAILABILITY & ACTIVE GOOGLE MEET AUDIO CONSOLE -->
+        <div class="lg:col-span-7 space-y-4">
+
+            <!-- Availability Control Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="agentStatusAvatar" class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-2xl shrink-0">
+                            <i class="fas fa-microphone-slash"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 id="dialerAgentName" class="text-lg font-black text-white">Agent Name</h2>
+                                <span id="dialerAgentBadgeId" class="font-mono text-[11px] font-black bg-orange-600 text-white px-2 py-0.5 rounded">CRM-XXXX</span>
+                            </div>
+                            <p id="dialerLiveStatusText" class="text-xs font-bold text-slate-400 mt-1">
+                                Status: OFFLINE (Calls receive karne ke liye Go Online dabayein)
+                            </p>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnToggleDialerOnline" onclick="toggleAgentOnlineState()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0">
+                        <i class="fas fa-power-off"></i>
+                        <span id="btnOnlineLabel">Go Online (Ready)</span>
+                    </button>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span><i class="fas fa-bolt text-amber-400 mr-1"></i>Sequential Ring: <strong>4.5 sec</strong> per available agent</span>
+                    <span id="dialerPeerIdLabel" class="font-mono text-slate-500">Line: Disconnected</span>
+                </div>
+            </div>
+
+            <!-- GOOGLE MEET STYLE ACTIVE CALL WORKSPACE -->
+            <div id="activeCallConsoleCard" class="hidden bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-500 rounded-3xl p-6 shadow-2xl text-center space-y-4">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black px-3 py-1 rounded-full flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> LIVE AUDIO CALL
+                    </span>
+                    <span id="activeCallDuration" class="font-mono text-base font-black text-amber-300 bg-slate-800 px-3 py-1 rounded-xl border border-slate-700">00:00</span>
+                </div>
+
+                <!-- Caller Avatar -->
+                <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto text-4xl shadow-xl connected-pulse">
+                    <i class="fas fa-user"></i>
+                </div>
+
+                <!-- Caller Account Summary -->
+                <div>
+                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                        <h3 id="acCallerName" class="text-2xl font-black text-white">Customer Name</h3>
+                        <span id="acCallerRole" class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">RENTAL</span>
+                    </div>
+                    <p id="acCallerSub" class="text-xs text-slate-300 font-semibold mt-1">ID: -- • 📱 --</p>
+                    <p id="acCallerUnit" class="text-xs text-emerald-300 font-bold mt-0.5">🏠 --</p>
+                </div>
+
+                <!-- 1-CLICK OPEN CUSTOMER DETAILS IN CRM -->
+                <div class="pt-1">
+                    <button type="button" onclick="openCallerInCrmFromDialer()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-6 py-3 rounded-2xl text-xs sm:text-sm shadow-lg transition inline-flex items-center justify-center gap-2">
+                        <i class="fas fa-id-card-clip"></i> 1-Click: Open Account Details in CRM
+                    </button>
+                </div>
+
+                <!-- Google Meet Style Bottom Controls (Mute + End Call) -->
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-center gap-5">
+                    <button type="button" id="btnAgentMute" onclick="toggleAgentMicMute()" class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg" title="Mute / Unmute Mic">
+                        <i id="agentMuteIcon" class="fas fa-microphone"></i>
+                    </button>
+                    <button type="button" onclick="endActiveAgentCall()" class="w-16 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white text-xl flex items-center justify-center transition shadow-lg" title="End Call">
+                        <i class="fas fa-phone-slash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- IDLE READY PLACEHOLDER (WHEN NO CALL IS ACTIVE) -->
+            <div id="idleDialerReadyCard" class="bg-slate-900/70 border border-slate-800 rounded-3xl p-8 text-center space-y-3">
+                <div class="w-16 h-16 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center mx-auto text-2xl">
+                    <i class="fas fa-phone-volume"></i>
+                </div>
+                <h3 class="text-base font-black text-slate-200">Waiting for Customer Support Calls</h3>
+                <p class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                    Jab koi customer Complaint Website par <strong>Live Call</strong> click karega, toh available agents ko ek-ek karke <strong>4.5 second</strong> ring jayegi. Pick karte hi customer ki account details CRM par open ho jayengi.
+                </p>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: ONLINE TEAM STATUS & TODAY'S CALL LOGS -->
+        <div class="lg:col-span-5 space-y-4">
+            <!-- Live Online CRM Agents Box -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">
+                        <i class="fas fa-users text-emerald-400 mr-1.5"></i> Active Dialer Agents
+                    </h3>
+                    <span id="onlineAgentsCountBadge" class="bg-emerald-500/20 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">0 Online</span>
+                </div>
+                <div id="liveTeamAgentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            </div>
+
+            <!-- Recent Handled Calls Log -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">
+                        <i class="fas fa-history text-orange-400 mr-1.5"></i> My Recent Calls
+                    </h3>
+                    <span id="myHandledCallsCount" class="text-[11px] font-bold text-slate-400">0 Calls</span>
+                </div>
+                <div id="agentRecentCallsList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ================= INCOMING CALL POPUP MODAL (4.5-SECOND AUTO-TRANSFER RING) ================= -->
+<div id="incomingCallModal" class="fixed inset-0 modal-overlay hidden flex justify-center items-center px-4" style="z-index: 99995;">
+    <div class="bg-slate-900 border-2 border-orange-500 rounded-3xl p-6 w-full max-w-sm modal-content shadow-2xl text-center">
+        <div class="flex items-center justify-between text-[11px] font-black text-orange-400 mb-3">
+            <span class="uppercase tracking-wider"><i class="fas fa-bell animate-bounce mr-1"></i> Incoming Support Call</span>
+            <span id="incomingCountdownText" class="bg-orange-500/20 border border-orange-500/40 px-2.5 py-0.5 rounded-full font-mono">4.5s</span>
+        </div>
+
+        <!-- 4.5 Second Countdown Progress Bar -->
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
+            <div id="incomingProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-orange-500 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+
+        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center mx-auto mb-3 text-3xl shadow-xl incoming-ring-pulse">
+            <i class="fas fa-phone-volume"></i>
+        </div>
+
+        <span id="incCallerRoleBadge" class="inline-block bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase mb-1">RENTAL</span>
+        <h3 id="incCallerName" class="text-xl font-black text-white">Customer Name</h3>
+        <p id="incCallerIdMob" class="text-xs font-mono text-amber-300 font-bold mt-1">ID: -- • 📱 --</p>
+        <p id="incCallerUnit" class="text-xs text-slate-400 mt-1 truncate">🏠 --</p>
+
+        <div class="mt-6 grid grid-cols-2 gap-3">
+            <button type="button" onclick="rejectIncomingCall()" class="bg-red-600 hover:bg-red-700 text-white font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 transition">
+                <i class="fas fa-phone-slash"></i> Skip / Reject
+            </button>
+            <button type="button" onclick="acceptIncomingCall()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-center gap-1.5 transition">
+                <i class="fas fa-phone"></i> Answer Call
+            </button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, setPersistence, browserSessionPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBkvhFwXcd-UOatoJDXqmXO7m7W85Ir1FI",
+    authDomain: "rent-easy-web.firebaseapp.com",
+    projectId: "rent-easy-web",
+    storageBucket: "rent-easy-web.firebasestorage.app",
+    messagingSenderId: "441449420109",
+    appId: "1:441449420109:web:81c8c5293c0e7fe8795304"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+await setPersistence(auth, browserSessionPersistence);
+
+/* ================= DIALER & WEBRTC STATE ================= */
+let verifiedAgent = null;
+let isDialerOnline = false;
+let agentPeer = null;
+let agentLocalStream = null;
+let activeMediaCall = null;
+let activeConnectedCall = null;
+let incomingRingingCall = null;
+
+let heartbeatTimer = null;
+let incomingRingProgressTimer = null;
+let activeCallSeconds = 0;
+let activeCallDurationTimer = null;
+let isAgentMuted = false;
+
+let unsubAgentSecurity = null;
+let unsubIncomingCalls = null;
+let unsubActiveCallDoc = null;
+let unsubTeamAgents = null;
+let unsubMyCallLogs = null;
+
+/* ================= BUILT-IN WEB AUDIO RINGTONE ENGINE ================= */
+let ringtoneAudioCtx = null;
+let ringtoneLoopTimer = null;
+
+function playSingleRingBurst() {
+    try {
+        if (!ringtoneAudioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            ringtoneAudioCtx = new AudioCtx();
+        }
+        if (ringtoneAudioCtx.state === 'suspended') {
+            ringtoneAudioCtx.resume();
+        }
+        const now = ringtoneAudioCtx.currentTime;
+        const osc1 = ringtoneAudioCtx.createOscillator();
+        const osc2 = ringtoneAudioCtx.createOscillator();
+        const gain = ringtoneAudioCtx.createGain();
+
+        osc1.type = 'sine';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(523.25, now); // C5
+        osc2.frequency.setValueAtTime(659.25, now); // E5
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ringtoneAudioCtx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.7);
+        osc2.stop(now + 0.7);
+    } catch (e) {}
+}
+
+function startIncomingRingtone() {
+    stopIncomingRingtone();
+    playSingleRingBurst();
+    ringtoneLoopTimer = setInterval(playSingleRingBurst, 1400);
+}
+
+function stopIncomingRingtone() {
+    if (ringtoneLoopTimer) {
+        clearInterval(ringtoneLoopTimer);
+        ringtoneLoopTimer = null;
+    }
+}
+
+window.testSpeakerAndRingtone = () => {
+    playSingleRingBurst();
+};
+
+/* ================= HELPERS ================= */
+function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function showLoader(txt = 'Loading...') {
+    document.getElementById('loaderText').innerText = txt;
+    document.getElementById('globalLoader').classList.remove('hidden');
+}
+function hideLoader() {
+    document.getElementById('globalLoader').classList.add('hidden');
+}
+
+function lockDialer(reason) {
+    goDialerOffline(false);
+    document.getElementById('dialerMainApp').classList.add('hidden');
+    document.getElementById('lockReasonText').innerHTML = reason;
+    document.getElementById('dialerLockedScreen').classList.remove('hidden');
+}
+
+/* ================= 1. VERIFY CRM LOGIN GATE ON BOOT ================= */
+async function verifyCrmAccessAndBoot() {
+    showLoader('Verifying CRM Agent Login...');
+    try {
+        if (!auth.currentUser) {
+            await signInAnonymously(auth);
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const paramAgentId = (params.get('agentId') || '').trim().toUpperCase();
+        const paramToken = (params.get('token') || '').trim();
+
+        let localAgent = null;
+        const rawStored = localStorage.getItem('rentEasyCrmVerifiedAgent');
+        if (rawStored) {
+            try { localAgent = JSON.parse(rawStored); } catch (e) {}
+        }
+
+        const targetAgentId = paramAgentId || (localAgent?.uniqueId || '').toUpperCase();
+        const targetToken = paramToken || (localAgent?.crmLoginToken || '');
+
+        if (!targetAgentId) {
+            hideLoader();
+            return lockDialer('Aapne abhi <strong>CRM Portal</strong> mein login nahi kiya hai. Pehle CRM login karein, uske baad hi Call Dialer open hoga.');
+        }
+
+        // Verify employee is active in crm_employees
+        const empSnap = await getDocs(query(collection(db, 'crm_employees'), where('uniqueId', '==', targetAgentId)));
+        let empRecord = null;
+        empSnap.forEach(d => { empRecord = { id: d.id, ...d.data() }; });
+
+        if (!empRecord || empRecord.isActive === false) {
+            hideLoader();
+            return lockDialer('Aapki CRM Employee ID active nahi hai ya Mini Admin dwara disable kar di gayi hai.');
+        }
+
+        // Verify active CRM login flag in call_agents
+        const agentDocSnap = await getDoc(doc(db, 'call_agents', targetAgentId));
+        if (!agentDocSnap.exists() || agentDocSnap.data().crmLoggedIn !== true) {
+            hideLoader();
+            return lockDialer('CRM session active nahi mila. Kripya pehle <strong>crm-2.html</strong> par login karein.');
+        }
+
+        const liveDoc = agentDocSnap.data();
+        if (targetToken && liveDoc.crmLoginToken && liveDoc.crmLoginToken !== targetToken) {
+            hideLoader();
+            return lockDialer('CRM login session expire ho gaya hai. Kripya dubara CRM login karein.');
+        }
+
+        verifiedAgent = {
+            uniqueId: targetAgentId,
+            name: empRecord.name || empRecord.empName || liveDoc.agentName || 'CRM Agent',
+            email: empRecord.email || liveDoc.agentEmail || '',
+            mobile: empRecord.mobile || liveDoc.agentMobile || '',
+            crmLoginToken: liveDoc.crmLoginToken || targetToken
+        };
+
+        document.getElementById('dialerAgentName').innerText = verifiedAgent.name;
+        document.getElementById('dialerAgentBadgeId').innerText = verifiedAgent.uniqueId;
+        document.getElementById('dialerAgentSub').innerText = `${verifiedAgent.name} (${verifiedAgent.uniqueId}) • CRM Verified`;
+
+        document.getElementById('dialerLockedScreen').classList.add('hidden');
+        document.getElementById('dialerMainApp').classList.remove('hidden');
+
+        attachRealtimeWatchers();
+        hideLoader();
+    } catch (e) {
+        hideLoader();
+        lockDialer('Verification error: ' + esc(e.message));
+    }
+}
+
+/* ================= 2. REALTIME WATCHERS (CRM LOCK + INCOMING CALLS + TEAM) ================= */
+function attachRealtimeWatchers() {
+    if (!verifiedAgent) return;
+
+    // A. Watch if Agent logs out from crm-2.html -> immediately lock dialer!
+    if (unsubAgentSecurity) unsubAgentSecurity();
+    unsubAgentSecurity = onSnapshot(doc(db, 'call_agents', verifiedAgent.uniqueId), (snap) => {
+        if (!snap.exists() || snap.data().crmLoggedIn !== true) {
+            lockDialer('Aapne CRM portal se Logout kar diya hai, isliye Call Dialer lock ho gaya hai. Dubara calls lene ke liye CRM login karein.');
+        }
+    });
+
+    // B. Watch incoming ringing calls targeted to this agent
+    if (unsubIncomingCalls) unsubIncomingCalls();
+    const qInc = query(
+        collection(db, 'call_sessions'),
+        where('targetAgentId', '==', verifiedAgent.uniqueId),
+        where('status', '==', 'ringing')
+    );
+    unsubIncomingCalls = onSnapshot(qInc, (snap) => {
+        if (!isDialerOnline || activeConnectedCall) {
+            hideIncomingCallPopup();
+            return;
+        }
+        let foundCall = null;
+        snap.forEach(d => {
+            const data = { id: d.id, ...d.data() };
+            if (!foundCall || (Number(data.ringStartedAt) || 0) > (Number(foundCall.ringStartedAt) || 0)) {
+                foundCall = data;
+            }
+        });
+
+        if (foundCall) {
+            showIncomingCallPopup(foundCall);
+        } else {
+            hideIncomingCallPopup();
+        }
+    });
+
+    // C. Watch live online team agents
+    if (unsubTeamAgents) unsubTeamAgents();
+    unsubTeamAgents = onSnapshot(collection(db, 'call_agents'), (snap) => {
+        const nowMs = Date.now();
+        const onlineList = [];
+        snap.forEach(d => {
+            const ag = d.data();
+            const fresh = (nowMs - (Number(ag.lastHeartbeat) || 0)) < 45000;
+            if (ag.crmLoggedIn && fresh && ag.status && ag.status !== 'offline') {
+                onlineList.push(ag);
+            }
+        });
+        renderLiveTeamAgents(onlineList);
+    });
+
+    // D. Watch this agent's recent handled calls
+    if (unsubMyCallLogs) unsubMyCallLogs();
+    const qLogs = query(collection(db, 'crm_call_history'), where('agentUniqueId', '==', verifiedAgent.uniqueId));
+    unsubMyCallLogs = onSnapshot(qLogs, (snap) => {
+        const logs = [];
+        snap.forEach(d => logs.push({ id: d.id, ...d.data() }));
+        logs.sort((a, b) => (Number(b.endedAtMs) || 0) - (Number(a.endedAtMs) || 0));
+        renderAgentRecentCalls(logs);
+    });
+}
+
+/* ================= 3. ONLINE / OFFLINE & PEERJS AUDIO LINE ================= */
+window.toggleAgentOnlineState = async () => {
+    if (isDialerOnline) {
+        if (activeConnectedCall) {
+            return alert('Pehle active call end karein, phir Offline jayein.');
+        }
+        await goDialerOffline(true);
+    } else {
+        await goDialerOnline();
+    }
+};
+
+async function goDialerOnline() {
+    if (!verifiedAgent) return;
+    showLoader('Connecting Audio Line & Mic...');
+    try {
+        agentLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    } catch (e) {
+        hideLoader();
+        return alert('Microphone permission allow karna zaroori hai tabhi aap customer calls par baat kar payenge.');
+    }
+
+    // Unlock Web Audio context on user click
+    playSingleRingBurst();
+
+    const myPeerId = `re-agent-${verifiedAgent.uniqueId}-${Date.now()}`;
+    agentPeer = new Peer(myPeerId, {
+        config: {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+        }
+    });
+
+    agentPeer.on('open', async (openPeerId) => {
+        try {
+            await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                agentUniqueId: verifiedAgent.uniqueId,
+                agentName: verifiedAgent.name,
+                agentEmail: verifiedAgent.email,
+                agentMobile: verifiedAgent.mobile,
+                crmLoggedIn: true,
+                status: 'available',
+                peerId: openPeerId,
+                currentCallId: '',
+                lastHeartbeat: Date.now(),
+                updatedAt: new Date().toISOString()
+            }, { merge: true });
+
+            isDialerOnline = true;
+            updateOnlineStatusUI(true, openPeerId);
+
+            // Heartbeat every 12 seconds
+            if (heartbeatTimer) clearInterval(heartbeatTimer);
+            heartbeatTimer = setInterval(async () => {
+                if (!isDialerOnline || !verifiedAgent) return;
+                try {
+                    await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                        lastHeartbeat: Date.now()
+                    });
+                } catch (e) {}
+            }, 12000);
+
+            hideLoader();
+        } catch (err) {
+            hideLoader();
+            alert('Firestore call_agents update error: ' + err.message);
+        }
+    });
+
+    agentPeer.on('error', (err) => {
+        console.warn('Agent PeerJS error:', err);
+        hideLoader();
+    });
+}
+
+async function goDialerOffline(updateFirestore = true) {
+    isDialerOnline = false;
+    hideIncomingCallPopup();
+
+    if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+    }
+    if (activeMediaCall) {
+        try { activeMediaCall.close(); } catch (e) {}
+        activeMediaCall = null;
+    }
+    if (agentPeer) {
+        try { agentPeer.destroy(); } catch (e) {}
+        agentPeer = null;
+    }
+    if (agentLocalStream) {
+        agentLocalStream.getTracks().forEach(t => t.stop());
+        agentLocalStream = null;
+    }
+
+    if (updateFirestore && verifiedAgent) {
+        try {
+            await setDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                status: 'offline',
+                peerId: '',
+                currentCallId: '',
+                lastHeartbeat: 0
+            }, { merge: true });
+        } catch (e) {}
+    }
+
+    updateOnlineStatusUI(false, '');
+}
+
+function updateOnlineStatusUI(online, peerId) {
+    const avatar = document.getElementById('agentStatusAvatar');
+    const stText = document.getElementById('dialerLiveStatusText');
+    const btn = document.getElementById('btnToggleDialerOnline');
+    const lbl = document.getElementById('btnOnlineLabel');
+    const peerLbl = document.getElementById('dialerPeerIdLabel');
+
+    if (online) {
+        avatar.className = 'w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-400 flex items-center justify-center text-2xl shrink-0';
+        avatar.innerHTML = '<i class="fas fa-microphone"></i>';
+        stText.className = 'text-xs font-black text-emerald-400 mt-1';
+        stText.innerText = 'Status: ONLINE & AVAILABLE (Ready to receive calls)';
+        btn.className = 'bg-slate-800 hover:bg-red-600 border border-slate-700 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0';
+        lbl.innerText = 'Go Offline';
+        peerLbl.innerText = `Line: Ready (${peerId.slice(-6)})`;
+    } else {
+        avatar.className = 'w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-2xl shrink-0';
+        avatar.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+        stText.className = 'text-xs font-bold text-slate-400 mt-1';
+        stText.innerText = 'Status: OFFLINE (Calls receive karne ke liye Go Online dabayein)';
+        btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0';
+        lbl.innerText = 'Go Online (Ready)';
+        peerLbl.innerText = 'Line: Disconnected';
+    }
+}
+
+window.addEventListener('beforeunload', () => {
+    if (isDialerOnline && verifiedAgent) {
+        goDialerOffline(true);
+    }
+});
+
+/* ================= 4. INCOMING CALL POPUP & 4.5s COUNTDOWN ================= */
+function showIncomingCallPopup(callObj) {
+    if (incomingRingingCall && incomingRingingCall.callId === callObj.callId) return;
+    incomingRingingCall = callObj;
+
+    document.getElementById('incCallerRoleBadge').innerText = (callObj.callerRole || 'GUEST').toUpperCase();
+    document.getElementById('incCallerName').innerText = callObj.callerName || 'Customer';
+    document.getElementById('incCallerIdMob').innerText = `ID: ${callObj.callerGeneratedId || 'GUEST'} • 📱 ${callObj.callerMobile || 'No Mobile'}`;
+    const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? ' • Room ' + callObj.roomNumber : ''}` : 'Direct Customer Support Call';
+    document.getElementById('incCallerUnit').innerText = `🏠 ${unit}`;
+
+    document.getElementById('incomingCallModal').classList.remove('hidden');
+    startIncomingRingtone();
+
+    if (incomingRingProgressTimer) clearInterval(incomingRingProgressTimer);
+    const startMs = Number(callObj.ringStartedAt) || Date.now();
+    const totalMs = 4500;
+
+    incomingRingProgressTimer = setInterval(() => {
+        const elapsed = Date.now() - startMs;
+        const leftMs = Math.max(0, totalMs - elapsed);
+        const pct = Math.max(0, (leftMs / totalMs) * 100);
+        document.getElementById('incomingCountdownText').innerText = `${(leftMs / 1000).toFixed(1)}s`;
+        document.getElementById('incomingProgressBar').style.width = `${pct}%`;
+        if (leftMs <= 0) {
+            clearInterval(incomingRingProgressTimer);
+            incomingRingProgressTimer = null;
+        }
+    }, 100);
+}
+
+function hideIncomingCallPopup() {
+    incomingRingingCall = null;
+    stopIncomingRingtone();
+    if (incomingRingProgressTimer) {
+        clearInterval(incomingRingProgressTimer);
+        incomingRingProgressTimer = null;
+    }
+    document.getElementById('incomingCallModal').classList.add('hidden');
+}
+
+window.rejectIncomingCall = async () => {
+    const callObj = incomingRingingCall;
+    hideIncomingCallPopup();
+    if (!callObj || !verifiedAgent) return;
+
+    try {
+        await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+            status: isDialerOnline ? 'available' : 'offline',
+            currentCallId: '',
+            lastHeartbeat: Date.now()
+        });
+    } catch (e) {}
+};
+
+window.acceptIncomingCall = async () => {
+    const callObj = incomingRingingCall;
+    if (!callObj || !verifiedAgent || !agentPeer || !agentLocalStream) return;
+
+    hideIncomingCallPopup();
+    activeConnectedCall = callObj;
+    isAgentMuted = false;
+    document.getElementById('agentMuteIcon').className = 'fas fa-microphone';
+    document.getElementById('btnAgentMute').className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+
+    try {
+        // Lock agent status as busy
+        await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+            status: 'busy',
+            currentCallId: callObj.callId,
+            lastHeartbeat: Date.now()
+        });
+
+        // Mark call connected in Firestore (stops caller's 4.5s transfer timer & triggers CRM auto-face)
+        await updateDoc(doc(db, 'call_sessions', callObj.callId), {
+            status: 'connected',
+            answeredByAgentId: verifiedAgent.uniqueId,
+            answeredByAgentName: verifiedAgent.name,
+            connectedAt: new Date().toISOString()
+        });
+
+        // Establish WebRTC audio-only connection to Caller
+        const mediaCall = agentPeer.call(callObj.callerPeerId, agentLocalStream);
+        activeMediaCall = mediaCall;
+
+        mediaCall.on('stream', (remoteCallerStream) => {
+            const audioEl = document.getElementById('remoteCallerAudio');
+            audioEl.srcObject = remoteCallerStream;
+            audioEl.play().catch(() => {});
+        });
+
+        mediaCall.on('close', () => {
+            if (activeConnectedCall && activeConnectedCall.callId === callObj.callId) {
+                endActiveAgentCall(false);
+            }
+        });
+
+        // Watch call_sessions doc in case customer hangs up first
+        if (unsubActiveCallDoc) unsubActiveCallDoc();
+        unsubActiveCallDoc = onSnapshot(doc(db, 'call_sessions', callObj.callId), (snap) => {
+            if (!snap.exists()) return;
+            const st = snap.data().status;
+            if (st === 'ended' || st === 'rejected' || st === 'missed') {
+                endActiveAgentCall(false);
+            }
+        });
+
+        // Show Google Meet style active call UI
+        document.getElementById('idleDialerReadyCard').classList.add('hidden');
+        document.getElementById('activeCallConsoleCard').classList.remove('hidden');
+        document.getElementById('acCallerName').innerText = callObj.callerName || 'Customer';
+        document.getElementById('acCallerRole').innerText = (callObj.callerRole || 'GUEST').toUpperCase();
+        document.getElementById('acCallerSub').innerText = `ID: ${callObj.callerGeneratedId || 'GUEST'} • 📱 ${callObj.callerMobile || 'No Mobile'} • ✉️ ${callObj.callerEmail || 'No Email'}`;
+        const unit = callObj.houseName ? `${callObj.houseName}${callObj.roomNumber ? ' • Room ' + callObj.roomNumber : ''}` : 'Direct Support Line';
+        document.getElementById('acCallerUnit').innerText = `🏠 ${unit}`;
+
+        startActiveCallDurationTimer();
+    } catch (e) {
+        alert('Call connect error: ' + e.message);
+        await endActiveAgentCall(true);
+    }
+};
+
+function startActiveCallDurationTimer() {
+    if (activeCallDurationTimer) clearInterval(activeCallDurationTimer);
+    activeCallSeconds = 0;
+    document.getElementById('activeCallDuration').innerText = '00:00';
+    activeCallDurationTimer = setInterval(() => {
+        activeCallSeconds++;
+        const mins = String(Math.floor(activeCallSeconds / 60)).padStart(2, '0');
+        const secs = String(activeCallSeconds % 60).padStart(2, '0');
+        document.getElementById('activeCallDuration').innerText = `${mins}:${secs}`;
+    }, 1000);
+}
+
+window.toggleAgentMicMute = () => {
+    if (!agentLocalStream) return;
+    isAgentMuted = !isAgentMuted;
+    agentLocalStream.getAudioTracks().forEach(t => { t.enabled = !isAgentMuted; });
+    const btn = document.getElementById('btnAgentMute');
+    const icon = document.getElementById('agentMuteIcon');
+    if (isAgentMuted) {
+        icon.className = 'fas fa-microphone-slash';
+        btn.className = 'w-14 h-14 rounded-full bg-red-600/80 border border-red-400 text-white text-lg flex items-center justify-center transition shadow-lg';
+    } else {
+        icon.className = 'fas fa-microphone';
+        btn.className = 'w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-lg flex items-center justify-center transition shadow-lg';
+    }
+};
+
+window.endActiveAgentCall = async (updateSessionFlag = true) => {
+    const callObj = activeConnectedCall;
+    const durationSec = activeCallSeconds;
+    activeConnectedCall = null;
+
+    if (activeCallDurationTimer) {
+        clearInterval(activeCallDurationTimer);
+        activeCallDurationTimer = null;
+    }
+    if (unsubActiveCallDoc) {
+        unsubActiveCallDoc();
+        unsubActiveCallDoc = null;
+    }
+    if (activeMediaCall) {
+        try { activeMediaCall.close(); } catch (e) {}
+        activeMediaCall = null;
+    }
+
+    document.getElementById('activeCallConsoleCard').classList.add('hidden');
+    document.getElementById('idleDialerReadyCard').classList.remove('hidden');
+
+    if (callObj && verifiedAgent) {
+        if (updateSessionFlag) {
+            try {
+                await updateDoc(doc(db, 'call_sessions', callObj.callId), {
+                    status: 'ended',
+                    endedAt: new Date().toISOString(),
+                    durationSec
+                });
+            } catch (e) {}
+        }
+
+        // Save call log in crm_call_history
+        try {
+            const now = new Date();
+            await addDoc(collection(db, 'crm_call_history'), {
+                callId: callObj.callId,
+                agentUniqueId: verifiedAgent.uniqueId,
+                agentName: verifiedAgent.name,
+                callerName: callObj.callerName || 'Customer',
+                callerRole: callObj.callerRole || 'guest',
+                callerGeneratedId: callObj.callerGeneratedId || 'GUEST',
+                callerMobile: callObj.callerMobile || '',
+                callerEmail: callObj.callerEmail || '',
+                houseName: callObj.houseName || '',
+                roomNumber: callObj.roomNumber || '',
+                durationSec,
+                dateStr: now.toLocaleDateString('en-GB'),
+                timeStr: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+                endedAtMs: Date.now()
+            });
+        } catch (e) {}
+
+        // Return agent back to "available" for next call
+        try {
+            await updateDoc(doc(db, 'call_agents', verifiedAgent.uniqueId), {
+                status: isDialerOnline ? 'available' : 'offline',
+                currentCallId: '',
+                lastHeartbeat: Date.now()
+            });
+        } catch (e) {}
+    }
+};
+
+/* ================= 5. 1-CLICK OPEN CALLER ACCOUNT DETAILS IN CRM ================= */
+window.openCallerInCrmFromDialer = () => {
+    const callObj = activeConnectedCall || incomingRingingCall;
+    if (!callObj) return;
+    const crmUrl = new URL('crm-2.html', window.location.href);
+    window.open(crmUrl.toString(), 'RentEasyCrmWindow');
+};
+
+/* ================= 6. RENDER TEAM STATUS & CALL LOGS ================= */
+function renderLiveTeamAgents(agents) {
+    const box = document.getElementById('liveTeamAgentsList');
+    const badge = document.getElementById('onlineAgentsCountBadge');
+    badge.innerText = `${agents.length} Online`;
+
+    if (agents.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Abhi koi agent online nahi hai.</p>`;
+        return;
+    }
+
+    box.innerHTML = agents.map(ag => {
+        const st = ag.status || 'available';
+        const pill = st === 'busy'
+            ? `<span class="bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">On Call</span>`
+            : (st === 'ringing'
+                ? `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">Ringing</span>`
+                : `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black px-2 py-0.5 rounded uppercase">Available</span>`);
+        return `
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+                <p class="font-bold text-slate-200 truncate">${esc(ag.agentName || 'Agent')}</p>
+                <p class="font-mono text-[10px] text-slate-400">${esc(ag.agentUniqueId)}</p>
+            </div>
+            ${pill}
+        </div>`;
+    }).join('');
+}
+
+function renderAgentRecentCalls(logs) {
+    const box = document.getElementById('agentRecentCallsList');
+    document.getElementById('myHandledCallsCount').innerText = `${logs.length} Calls`;
+
+    if (logs.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 text-center py-5">Abhi tak koi call log nahi hai.</p>`;
+        return;
+    }
+
+    box.innerHTML = logs.slice(0, 20).map(l => {
+        const mins = String(Math.floor((Number(l.durationSec) || 0) / 60)).padStart(2, '0');
+        const secs = String((Number(l.durationSec) || 0) % 60).padStart(2, '0');
+        return `
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-2.5 text-xs space-y-1">
+            <div class="flex justify-between items-center gap-2">
+                <span class="font-black text-white truncate">${esc(l.callerName || 'Customer')}</span>
+                <span class="font-mono text-[10px] text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded">${mins}:${secs}</span>
+            </div>
+            <p class="text-[11px] text-slate-400">ID: ${esc(l.callerGeneratedId)} • 📱 ${esc(l.callerMobile || 'N/A')}</p>
+            <p class="text-[10px] text-slate-500">${esc(l.dateStr || '')} • ${esc(l.timeStr || '')}</p>
+        </div>`;
+    }).join('');
+}
+
+/* ================= BOOT ================= */
+verifyCrmAccessAndBoot();
+</script>
+</body>
+</html>
